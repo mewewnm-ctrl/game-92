@@ -1,14 +1,20 @@
 const AudioSystem = (() => {
   let ctx = null;
   let masterGain = null;
-  let delayNode = null;
-  let delayFeedback = null;
-  let delayWet = null;
+  let customFilter = null;
+  let customGain = null;
+  let synthGain = null;
   let isRunning = false;
   let loopTimer = null;
   let step = 0;
+  let currentMode = null;
 
   const customUrls = {
+    ambient: null,
+    wrath: null
+  };
+
+  const players = {
     ambient: null,
     wrath: null
   };
@@ -22,27 +28,20 @@ const AudioSystem = (() => {
       masterGain = ctx.createGain();
       masterGain.gain.value = 0.1;
 
-      delayNode = ctx.createDelay(1.5);
-      delayNode.delayTime.value = 0.42;
+      synthGain = ctx.createGain();
+      synthGain.gain.value = 0.85;
 
-      delayFeedback = ctx.createGain();
-      delayFeedback.gain.value = 0.24;
+      customFilter = ctx.createBiquadFilter();
+      customFilter.type = "lowpass";
+      customFilter.frequency.value = 1600;
 
-      delayWet = ctx.createGain();
-      delayWet.gain.value = 0.24;
+      customGain = ctx.createGain();
+      customGain.gain.value = 0.75;
 
-      const delayFilter = ctx.createBiquadFilter();
-      delayFilter.type = "lowpass";
-      delayFilter.frequency.value = 1350;
-
+      synthGain.connect(masterGain);
+      customFilter.connect(customGain);
+      customGain.connect(masterGain);
       masterGain.connect(ctx.destination);
-      masterGain.connect(delayNode);
-      delayNode.connect(delayFilter);
-      delayFilter.connect(delayWet);
-      delayWet.connect(ctx.destination);
-
-      delayFilter.connect(delayFeedback);
-      delayFeedback.connect(delayNode);
     }
 
     if (ctx.state === "suspended") {
@@ -51,65 +50,147 @@ const AudioSystem = (() => {
     return true;
   }
 
-  // همهمة ناعمة ومسموعة بوضوح
-  function playVocalHum(freq, duration = 1.75, peak = 0.12, wrath = false) {
-    if (!ctx || !masterGain) return;
+  function createPlayer(type, url) {
+    if (!url) return null;
+    if (players[type]) {
+      players[type].pause();
+    }
+    const audio = new Audio(url);
+    audio.loop = true;
+    audio.crossOrigin = "anonymous";
+
+    if (ensureContext()) {
+      try {
+        const src = ctx.createMediaElementSource(audio);
+        src.connect(customFilter);
+      } catch (_) {}
+    }
+
+    players[type] = audio;
+    return audio;
+  }
+
+  function syncCustomTracks(wrath, tension, enabled) {
+    const targetType = wrath && customUrls.wrath ? "wrath" : "ambient";
+    const activeUrl = customUrls[targetType];
+    const otherType = targetType === "ambient" ? "wrath" : "ambient";
+
+    if (players[otherType]) {
+      players[otherType].pause();
+    }
+
+    if (!enabled || !activeUrl) {
+      if (players[targetType]) {
+        players[targetType].pause();
+      }
+      currentMode = null;
+      return;
+    }
+
+    let player = players[targetType];
+    if (!player || player.src !== activeUrl) {
+      player = createPlayer(targetType, activeUrl);
+    }
+
+    if (player) {
+      // تفاعل سرعة التشغيل والفلتر مع التوتر والغضب
+      const tensionFactor = Math.max(0, Math.min(1, (tension - 20) / 80));
+      player.playbackRate = wrath
+        ? 0.96 + tensionFactor * 0.12
+        : 0.92 + tensionFactor * 0.1;
+
+      if (customFilter && ctx) {
+        const cutoff = wrath ? 2100 : 1200 + tensionFactor * 700;
+        customFilter.frequency.setTargetAtTime(cutoff, ctx.currentTime, 0.18);
+      }
+
+      if (player.paused) {
+        player.play().catch(() => {});
+      }
+      currentMode = targetType;
+    }
+  }
+
+  function playTruthPulse(intensity = 1) {
+    if (!ctx || !synthGain) return;
     const now = ctx.currentTime;
+    const clamped = Math.max(0.5, Math.min(1.5, intensity));
+
+    [0, 0.16].forEach((offset, idx) => {
+      const osc = ctx.createOscillator();
+      const filter = ctx.createBiquadFilter();
+      const gain = ctx.createGain();
+
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(idx === 0 ? 64 : 52, now + offset);
+      osc.frequency.exponentialRampToValueAtTime(29, now + offset + 0.18);
+
+      filter.type = "lowpass";
+      filter.frequency.setValueAtTime(160, now + offset);
+
+      const peak = (idx === 0 ? 0.1 : 0.06) * clamped;
+      gain.gain.setValueAtTime(0.0001, now + offset);
+      gain.gain.linearRampToValueAtTime(peak, now + offset + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + offset + 0.2);
+
+      osc.connect(filter);
+      filter.connect(gain);
+      gain.connect(synthGain);
+
+      osc.start(now + offset);
+      osc.stop(now + offset + 0.22);
+    });
+  }
+
+  function playReactiveHum(freq, duration = 1.6, peak = 0.09, wrath = false, tension = 25) {
+    if (!ctx || !synthGain) return;
+    const now = ctx.currentTime;
+    const tNorm = Math.max(0, Math.min(1, (tension - 20) / 80));
 
     const osc = ctx.createOscillator();
     const overtone = ctx.createOscillator();
     const overtoneGain = ctx.createGain();
-
     const vibrato = ctx.createOscillator();
     const vibratoGain = ctx.createGain();
 
     const formant1 = ctx.createBiquadFilter();
     const formant2 = ctx.createBiquadFilter();
-    const lowpass = ctx.createBiquadFilter();
     const env = ctx.createGain();
 
     osc.type = "triangle";
     osc.frequency.setValueAtTime(freq, now);
-    osc.frequency.linearRampToValueAtTime(freq * (wrath ? 0.965 : 0.985), now + duration);
+    osc.frequency.linearRampToValueAtTime(freq * (wrath ? 0.96 : 0.985), now + duration);
 
     overtone.type = "sine";
     overtone.frequency.setValueAtTime(freq * 2, now);
-    overtoneGain.gain.setValueAtTime(wrath ? 0.22 : 0.16, now);
+    overtoneGain.gain.setValueAtTime(0.14 + tNorm * 0.08, now);
 
     vibrato.type = "sine";
-    vibrato.frequency.setValueAtTime(wrath ? 5.1 : 4.2, now);
-    vibratoGain.gain.setValueAtTime(wrath ? 3.2 : 2.1, now);
+    vibrato.frequency.setValueAtTime(4.0 + tNorm * 1.6, now);
+    vibratoGain.gain.setValueAtTime(1.8 + tNorm * 1.8, now);
 
     vibrato.connect(vibratoGain);
     vibratoGain.connect(osc.frequency);
     vibratoGain.connect(overtone.frequency);
 
     formant1.type = "bandpass";
-    formant1.frequency.setValueAtTime(wrath ? 860 : 760, now);
-    formant1.frequency.linearRampToValueAtTime(wrath ? 1020 : 890, now + duration * 0.6);
-    formant1.Q.setValueAtTime(2.2, now);
+    formant1.frequency.setValueAtTime(720 + tNorm * 240, now);
+    formant1.Q.setValueAtTime(2.3, now);
 
     formant2.type = "peaking";
-    formant2.frequency.setValueAtTime(wrath ? 1650 : 1500, now);
-    formant2.gain.setValueAtTime(5.0, now);
-    formant2.Q.setValueAtTime(1.8, now);
-
-    lowpass.type = "lowpass";
-    lowpass.frequency.setValueAtTime(wrath ? 2050 : 1800, now);
+    formant2.frequency.setValueAtTime(1450 + tNorm * 250, now);
+    formant2.gain.setValueAtTime(4.5, now);
 
     env.gain.setValueAtTime(0.0001, now);
-    env.gain.linearRampToValueAtTime(peak, now + 0.25);
-    env.gain.setValueAtTime(peak * 0.86, now + duration * 0.65);
+    env.gain.linearRampToValueAtTime(peak * (0.85 + tNorm * 0.3), now + 0.25);
     env.gain.exponentialRampToValueAtTime(0.0001, now + duration);
 
     osc.connect(formant1);
     overtone.connect(overtoneGain);
     overtoneGain.connect(formant1);
-
     formant1.connect(formant2);
-    formant2.connect(lowpass);
-    lowpass.connect(env);
-    env.connect(masterGain);
+    formant2.connect(env);
+    env.connect(synthGain);
 
     osc.start(now);
     overtone.start(now);
@@ -121,132 +202,48 @@ const AudioSystem = (() => {
     vibrato.stop(stopAt);
   }
 
-  // نغمة بيانو درامية هادئة
-  function playVideoPiano(freq, duration = 2.3, velocity = 0.095) {
-    if (!ctx || !masterGain) return;
+  function playPianoNote(freq, duration = 2.1, velocity = 0.085) {
+    if (!ctx || !synthGain) return;
     const now = ctx.currentTime;
 
-    const osc1 = ctx.createOscillator();
-    const osc2 = ctx.createOscillator();
-    const overtoneGain = ctx.createGain();
+    const osc = ctx.createOscillator();
     const filter = ctx.createBiquadFilter();
-    const env = ctx.createGain();
+    const gain = ctx.createGain();
 
-    osc1.type = "triangle";
-    osc1.frequency.setValueAtTime(freq, now);
-
-    osc2.type = "sine";
-    osc2.frequency.setValueAtTime(freq * 2, now);
-    overtoneGain.gain.setValueAtTime(0.14, now);
+    osc.type = "triangle";
+    osc.frequency.setValueAtTime(freq, now);
 
     filter.type = "lowpass";
-    filter.frequency.setValueAtTime(freq * 3.4, now);
-    filter.frequency.exponentialRampToValueAtTime(Math.max(210, freq * 1.05), now + 0.45);
-    filter.frequency.exponentialRampToValueAtTime(Math.max(160, freq * 0.72), now + duration);
-    filter.Q.setValueAtTime(0.85, now);
+    filter.frequency.setValueAtTime(freq * 3.2, now);
+    filter.frequency.exponentialRampToValueAtTime(Math.max(190, freq * 0.9), now + duration);
 
-    env.gain.setValueAtTime(0.0001, now);
-    env.gain.linearRampToValueAtTime(velocity, now + 0.015);
-    env.gain.exponentialRampToValueAtTime(velocity * 0.45, now + 0.35);
-    env.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(velocity, now + 0.014);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
 
-    osc1.connect(filter);
-    osc2.connect(overtoneGain);
-    overtoneGain.connect(filter);
-    filter.connect(env);
-    env.connect(masterGain);
+    osc.connect(filter);
+    filter.connect(gain);
+    gain.connect(synthGain);
 
-    osc1.start(now);
-    osc2.start(now);
-    osc1.stop(now + duration + 0.1);
-    osc2.stop(now + duration + 0.1);
-  }
-
-  // وتريات حزينة بطيئة
-  function playMelancholicStrings(freq, duration = 3.1, peak = 0.045) {
-    if (!ctx || !masterGain) return;
-    const now = ctx.currentTime;
-
-    const oscA = ctx.createOscillator();
-    const oscB = ctx.createOscillator();
-    const filter = ctx.createBiquadFilter();
-    const env = ctx.createGain();
-
-    oscA.type = "sawtooth";
-    oscA.frequency.setValueAtTime(freq, now);
-    oscA.detune.setValueAtTime(-5, now);
-
-    oscB.type = "triangle";
-    oscB.frequency.setValueAtTime(freq, now);
-    oscB.detune.setValueAtTime(5, now);
-
-    filter.type = "lowpass";
-    filter.frequency.setValueAtTime(540, now);
-    filter.frequency.linearRampToValueAtTime(720, now + duration * 0.5);
-    filter.frequency.linearRampToValueAtTime(430, now + duration);
-    filter.Q.setValueAtTime(1.1, now);
-
-    env.gain.setValueAtTime(0.0001, now);
-    env.gain.linearRampToValueAtTime(peak, now + 0.85);
-    env.gain.setValueAtTime(peak * 0.8, now + duration * 0.7);
-    env.gain.exponentialRampToValueAtTime(0.0001, now + duration);
-
-    oscA.connect(filter);
-    oscB.connect(filter);
-    filter.connect(env);
-    env.connect(masterGain);
-
-    oscA.start(now);
-    oscB.start(now);
-    oscA.stop(now + duration + 0.12);
-    oscB.stop(now + duration + 0.12);
-  }
-
-  // صوت نبض ناعم عند اقتراب الحقيقة
-  function playTruthPulse(intensity = 1) {
-    if (!ctx || !masterGain) return;
-    const now = ctx.currentTime;
-    const clamped = Math.max(0.5, Math.min(1.4, intensity));
-
-    [0, 0.17].forEach((offset, idx) => {
-      const osc = ctx.createOscillator();
-      const filter = ctx.createBiquadFilter();
-      const gain = ctx.createGain();
-
-      osc.type = "sine";
-      const startFreq = idx === 0 ? 64 : 52;
-      osc.frequency.setValueAtTime(startFreq, now + offset);
-      osc.frequency.exponentialRampToValueAtTime(29, now + offset + 0.18);
-
-      filter.type = "lowpass";
-      filter.frequency.setValueAtTime(150, now + offset);
-
-      const peak = (idx === 0 ? 0.095 : 0.055) * clamped;
-      gain.gain.setValueAtTime(0.0001, now + offset);
-      gain.gain.linearRampToValueAtTime(peak, now + offset + 0.02);
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + offset + 0.2);
-
-      osc.connect(filter);
-      filter.connect(gain);
-      gain.connect(masterGain);
-
-      osc.start(now + offset);
-      osc.stop(now + offset + 0.22);
-    });
+    osc.start(now);
+    osc.stop(now + duration + 0.08);
   }
 
   function playCue(type = "choice") {
     if (!ensureContext()) return;
     if (typeof GameState !== "undefined" && !GameState.audioOn) return;
 
+    const tension = Number((typeof GameState !== "undefined" && GameState.tension) || 25);
+    const wrath = Boolean(typeof GameState !== "undefined" && GameState.wrath);
+
     if (type === "truth") {
-      playTruthPulse(1.1);
-      playVocalHum(392.0, 1.05, 0.1, false);
+      playTruthPulse(1.15);
+      playReactiveHum(392.0, 0.95, 0.09, false, tension);
     } else if (type === "wrath") {
-      playVideoPiano(220.0, 1.0, 0.09);
-      setTimeout(() => playVocalHum(349.23, 1.05, 0.11, true), 150);
+      playPianoNote(220.0, 0.9, 0.085);
+      setTimeout(() => playReactiveHum(349.23, 0.95, 0.1, true, tension), 130);
     } else {
-      playVideoPiano(329.63, 1.0, 0.075);
+      playPianoNote(329.63, 0.85, 0.07);
     }
   }
 
@@ -255,42 +252,35 @@ const AudioSystem = (() => {
 
     const wrath = Boolean(typeof GameState !== "undefined" && GameState.wrath);
     const tension = Number((typeof GameState !== "undefined" && GameState.tension) || 25);
+    const tNorm = Math.max(0, Math.min(1, (tension - 20) / 80));
 
-    const calmPiano = [
-      293.66, 349.23, 329.63, 261.63,
-      293.66, 349.23, 392.00, 329.63
-    ];
-    const wrathPiano = [
-      293.66, 349.23, 311.13, 246.94,
-      277.18, 329.63, 369.99, 293.66
-    ];
+    // إذا كان فيه ملف Suno شغال، نخفف البيانو التلقائي ليترك المساحة للملف الصوتي
+    const hasCustom = Boolean(currentMode && customUrls[currentMode]);
+    const pianoScale = hasCustom ? 0.35 : 1;
 
-    const calmHum = [329.63, 392.00, 440.00, 392.00, 349.23, 329.63];
-    const wrathHum = [349.23, 415.30, 466.16, 415.30, 369.99, 329.63];
-
+    const calmPiano = [293.66, 349.23, 329.63, 261.63, 293.66, 349.23, 392.00, 329.63];
+    const wrathPiano = [293.66, 349.23, 311.13, 246.94, 277.18, 329.63, 369.99, 293.66];
     const pPattern = wrath ? wrathPiano : calmPiano;
-    const hPattern = wrath ? wrathHum : calmHum;
 
-    const pFreq = pPattern[step % pPattern.length];
-    playVideoPiano(pFreq, wrath ? 2.0 : 2.35, wrath ? 0.11 : 0.09);
+    const humPattern = wrath
+      ? [349.23, 415.30, 466.16, 392.00]
+      : [329.63, 392.00, 440.00, 349.23];
 
-    if (step % 4 === 0) {
-      playMelancholicStrings(pFreq * 0.5, 3.1, wrath ? 0.055 : 0.042);
-    }
+    playPianoNote(pPattern[step % pPattern.length], 2.0, (wrath ? 0.095 : 0.08) * pianoScale);
 
-    // الهمهمة تدخل بشكل واضح ومسموع بانتظام
     if (step % 2 === 1) {
-      const hFreq = hPattern[Math.floor(step / 2) % hPattern.length];
-      playVocalHum(hFreq, wrath ? 1.65 : 1.9, wrath ? 0.135 : 0.115, wrath);
+      const hFreq = humPattern[Math.floor(step / 2) % humPattern.length];
+      playReactiveHum(hFreq, 1.65, hasCustom ? 0.045 : 0.095, wrath, tension);
     }
 
+    // نبض متسارع وواضح كلما اقتربت من الحقيقة (tension >= 55)
     if (tension >= 55 && step % 2 === 0) {
-      const proximity = (tension - 50) / 50;
-      playTruthPulse(0.7 + proximity * 0.5);
+      playTruthPulse(0.75 + tNorm * 0.65);
     }
 
     step += 1;
-    const nextDelay = wrath ? 860 : 1020;
+    const baseDelay = wrath ? 820 : 980;
+    const nextDelay = Math.max(580, Math.round(baseDelay - tNorm * 160));
     loopTimer = setTimeout(tick, nextDelay);
   }
 
@@ -301,10 +291,16 @@ const AudioSystem = (() => {
       step = 0;
       tick();
     }
+    sync();
   }
 
   function sync() {
     const enabled = Boolean(typeof GameState === "undefined" || GameState.audioOn);
+    const wrath = Boolean(typeof GameState !== "undefined" && GameState.wrath);
+    const tension = Number((typeof GameState !== "undefined" && GameState.tension) || 25);
+
+    syncCustomTracks(wrath, tension, enabled);
+
     if (!enabled) {
       if (loopTimer) {
         clearTimeout(loopTimer);
@@ -318,8 +314,7 @@ const AudioSystem = (() => {
     }
 
     if (!ensureContext()) return;
-    const wrath = Boolean(typeof GameState !== "undefined" && GameState.wrath);
-    masterGain.gain.setTargetAtTime(wrath ? 0.12 : 0.1, ctx.currentTime, 0.14);
+    masterGain.gain.setTargetAtTime(wrath ? 0.115 : 0.095, ctx.currentTime, 0.14);
 
     if (!isRunning) {
       isRunning = true;
@@ -330,6 +325,7 @@ const AudioSystem = (() => {
   function setCustomAudio(type, url) {
     if (type === "ambient" || type === "wrath") {
       customUrls[type] = url;
+      sync();
     }
   }
 
