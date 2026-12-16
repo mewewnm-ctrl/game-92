@@ -1,6 +1,6 @@
 const VerdictSystem = (() => {
-  const defaultRightLine = "You admitted it... don't pretend it didn't sting.";
-  const defaultWrongLine = "You dodged the truth. That only makes it worse.";
+  const defaultRightLine = "Admitting it doesn't make you look brave—it just proves how easy it is to crack you.";
+  const defaultWrongLine = "Lying to yourself is even sadder than getting caught. You look completely pathetic.";
 
   function getAnswerVerdict(chapter, isCorrect) {
     if (isCorrect) {
@@ -13,15 +13,15 @@ const VerdictSystem = (() => {
     const safeTotal = Math.max(1, Number(total || 4));
     const safeScore = Math.max(0, Number(score || 0));
     const ratio = Math.min(1, safeScore / safeTotal);
-    const percentage = Math.min(100, Math.max(88, 88 + Math.round(ratio * 12)));
+    const percentage = Math.min(100, Math.max(90, 90 + Math.round(ratio * 10)));
 
-    let taunt = "Expelled either way. Your score doesn't buy you a seat here—walk out before I enjoy watching you try.";
+    let taunt = "EXPELLED. ALL THAT FAKE CONFIDENCE AND YOU STILL ENDED UP THROWN OUT LIKE TRASH. GET OUT.";
     if (safeScore >= safeTotal) {
-      taunt = "Every single answer right? How pathetic that you still thought you belonged. Expelled anyway—out.";
+      taunt = "GOT EVERY ANSWER RIGHT AND STILL THOUGHT YOU MATTERED? EXPELLED ANYWAY—YOUR EGO IS A JOKE. OUT.";
     } else if (safeScore > 0) {
-      taunt = "A few cracks of honesty, still useless. You're expelled either way. Don't stand there staring.";
+      taunt = "HALF-BAKED EXCUSES AND WEAK ANSWERS. EXPELLED ON THE SPOT—NOBODY WANTS YOUR NOISE HERE. LEAVE.";
     } else {
-      taunt = "Not even close, and you actually expected to stay? Expelled without a second thought. Leave.";
+      taunt = "ZERO REAL DEFENSE, ZERO SPINE, EMBARRASSING FROM START TO FINISH. EXPELLED. GET OUT OF SIGHT.";
     }
 
     return {
