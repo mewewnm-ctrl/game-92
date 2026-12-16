@@ -1,74 +1,45 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>92 // UNINVITED ENTRY</title>
-  <link rel="stylesheet" href="./css/style.css" />
+  <title>92 // Interactive Chapter</title>
+  <link rel="stylesheet" href="css/style.css" />
 </head>
 <body>
-  <div class="blood-smear" id="bloodSmear" aria-hidden="true"></div>
-  <div class="yandere-hearts" id="yandereHearts" aria-hidden="true"></div>
+  <div id="bloodSmear" class="blood-smear" aria-hidden="true"></div>
+  <div id="yandereHearts" class="yandere-hearts" aria-hidden="true"></div>
 
   <div class="app-shell">
-    <header class="topbar">
+    <header id="topbar" class="topbar">
       <div class="status-group">
-        <div class="chip" id="tensionChip">TENSION: 25%</div>
-        <div class="chip" id="pulseChip">PULSE: 78 BPM</div>
-        <div class="chip" id="soundStateChip">AUDIO: HUM + PULSE</div>
+        <div id="tensionChip" class="chip">TENSION: 25%</div>
+        <div id="pulseChip" class="chip">PULSE: 78 BPM</div>
+        <div id="audioStateChip" class="chip">AUDIO: AMBIENT</div>
       </div>
+
       <div class="controls-group">
-        <button class="btn" id="soundToggleBtn" type="button">AUDIO: ON</button>
-        <button class="btn" id="studioToggleBtn" type="button">STUDIO</button>
+        <button id="audioToggleBtn" class="btn" type="button">AUDIO: ON</button>
+        <button id="studioOpenBtn" class="btn" type="button">STUDIO</button>
       </div>
     </header>
 
     <main class="stage">
-      <!-- ENTER SCREEN -->
-      <section class="view active" id="enterView">
+      <!-- ENTER VIEW -->
+      <section id="view-enter" class="view active">
         <div class="enter-wrap">
-          <div class="enter-sub">92 // NO WARNING</div>
-          <button class="enter-btn" id="enterTriggerBtn" type="button">ENTER</button>
-          <div class="enter-hint">TOUCH TO STEP IN</div>
+          <div class="enter-sub">92 // SIGNAL READY</div>
+          <button id="enterBtn" class="enter-btn" type="button">ENTER</button>
+          <div class="enter-hint">Tap ENTER to begin</div>
         </div>
       </section>
 
-      <!-- FEAR SCREEN -->
-      <section class="view" id="fearView">
+      <!-- START VIEW -->
+      <section id="view-start" class="view">
         <div class="card">
           <div class="avatar-block">
             <div class="avatar-frame">
-              <img class="shared-avatar" alt="92 portrait" />
-            </div>
-            <div class="char-name">92</div>
-            <div class="hearts-row">♥ ♥ ♥</div>
-          </div>
-
-          <div class="eyebrow">92 // UNINVITED ENTRY</div>
-          <h1 class="title-lg">YOU CAME BACK INTO THE DARK</h1>
-          <p class="lead">
-            Look at your hands shaking before you even tap. Are you actually brave, or are you
-            just terrified of admitting how weak you feel when nobody is holding your hand?
-          </p>
-          <div class="start-choices">
-            <button class="choice-item" data-start="bold" type="button">
-              <span class="ico" id="startBoldIco"></span>
-              <span>"Say what you want—I don't flinch easily."</span>
-            </button>
-            <button class="choice-item" data-start="curious" type="button">
-              <span class="ico" id="startCuriousIco"></span>
-              <span>"I'm... just looking around, don't start."</span>
-            </button>
-          </div>
-        </div>
-      </section>
-
-      <!-- MAIN GAME SCREEN -->
-      <section class="view" id="playView">
-        <div class="profile-card">
-          <div class="avatar-block">
-            <div class="avatar-frame">
-              <img id="charAvatar" class="shared-avatar" alt="92 portrait" />
+              <img id="startAvatarImg" src="./avatar.png" alt="92" />
             </div>
             <div class="char-name">92</div>
             <div class="hearts-row">♥ ♥ ♥</div>
@@ -77,47 +48,97 @@
           <div class="meter-block">
             <div class="meter-head">
               <span>TENSION</span>
-              <span id="tensionPct">25%</span>
+              <span id="startTensionLabel">25%</span>
             </div>
             <div class="meter-track">
-              <div class="meter-fill" id="tensionBar"></div>
-            </div>
-            <div class="side-footer">
-              <span id="moodTag">STATE: WATCHING</span>
-              <span id="scoreTag">SCORE: 0</span>
+              <div id="tensionBar" class="meter-fill" style="width: 25%;"></div>
             </div>
           </div>
 
-          <div class="chapter-top">
-            <span class="ico" id="chapterIco"></span>
-            <span class="eyebrow" id="chapterHeading">CHAPTER 01</span>
-          </div>
-          <h2 class="prompt" id="chapterPrompt"></h2>
-          <div class="choices" id="choicesStack"></div>
-          <div class="verdict-box" id="verdictBox"></div>
-          <div class="story-actions">
-            <button class="action-btn primary" id="nextChapterBtn" type="button">NEXT CHAPTER</button>
+          <p class="lead">Four questions stand between you and the end of this chapter. Every answer leaves a trace.</p>
+
+          <div class="start-choices">
+            <button id="beginChapterBtn" class="choice-item" type="button">
+              <span class="ico" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M5 12h14M13 5l7 7-7 7" />
+                </svg>
+              </span>
+              <span>Begin Chapter</span>
+            </button>
           </div>
         </div>
       </section>
 
-      <!-- END SCREEN -->
-      <section class="view" id="endView">
-        <div class="card">
+      <!-- STORY VIEW -->
+      <section id="view-story" class="view">
+        <div id="storyCard" class="card">
           <div class="avatar-block">
             <div class="avatar-frame">
-              <img class="shared-avatar" alt="92 portrait" />
+              <img id="storyAvatarImg" src="./avatar.png" alt="92" />
             </div>
             <div class="char-name">92</div>
             <div class="hearts-row">♥ ♥ ♥</div>
           </div>
+
+          <div class="chapter-top">
+            <span id="chapterEyebrow" class="eyebrow">SCENE 01 / 04</span>
+          </div>
+
+          <h1 id="sceneTitle" class="title-lg">...</h1>
+          <p id="scenePrompt" class="prompt">...</p>
+
+          <div id="choicesList" class="choices"></div>
+
+          <div id="verdictBox" class="verdict-box">
+            Choose carefully. Nothing here goes unnoticed.
+          </div>
+
+          <div class="story-actions">
+            <button id="nextBtn" class="action-btn primary" type="button" style="display:none;">CONTINUE</button>
+            <button id="restartBtn" class="action-btn" type="button">RESTART</button>
+          </div>
+
+          <div class="side-footer">
+            <span id="footerMode">MODE: CALM</span>
+            <span id="footerScore">SCORE: 0</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- END / EXPULSION VIEW -->
+      <section id="view-end" class="view">
+        <div id="endCard" class="profile-card">
+          <div class="avatar-block">
+            <div class="avatar-frame">
+              <img id="endAvatarImg" src="./avatar.png" alt="92" />
+            </div>
+            <div class="char-name">92</div>
+            <div class="hearts-row">♥ ♥ ♥</div>
+          </div>
+
           <div class="eyebrow">92 // SESSION CLOSED</div>
-          <h1 class="title-lg" id="endTitle"></h1>
-          <p class="lead" id="endSummary"></p>
+          <h2 id="endTitle" class="title-lg">92 HEARD EVERY CRACK IN YOUR GUARD</h2>
+          <p id="endSummary" class="lead">Score: 0/4 — Tension: 25% — Pulse: 78 BPM.</p>
+
+          <div class="meter-block expulsion-meter">
+            <div class="meter-head">
+              <span>EXPULSION INDEX</span>
+              <span id="expulsionValue">100% — EXPELLED</span>
+            </div>
+            <div class="meter-track">
+              <div id="expulsionBar" class="meter-fill alert" style="width: 100%;"></div>
+            </div>
+          </div>
+
+          <div id="expulsionTaunt" class="verdict-box alert">
+            Expelled either way. Your score doesn't buy you a seat here—walk out before I enjoy watching you try.
+          </div>
+
           <div class="end-actions">
-            <button class="action-btn primary" id="restartChapterBtn" type="button">PLAY CHAPTERS AGAIN</button>
-            <button class="action-btn" id="replayAllBtn" type="button">BACK TO ENTER</button>
-            <button class="action-btn" id="openStudioEndBtn" type="button">EDIT IN STUDIO</button>
+            <button id="playAgainBtn" class="action-btn primary" type="button">PLAY CHAPTERS AGAIN</button>
+            <button id="backEnterBtn" class="action-btn" type="button">BACK TO ENTER</button>
+            <button id="openStudioEndBtn" class="action-btn" type="button">EDIT IN STUDIO</button>
           </div>
         </div>
       </section>
@@ -125,34 +146,37 @@
   </div>
 
   <!-- STUDIO DRAWER -->
-  <div class="studio-drawer" id="studioPanel" aria-hidden="true">
+  <aside id="studioDrawer" class="studio-drawer" aria-hidden="true">
     <div class="studio-head">
-      <strong>92 // STUDIO EDITOR</strong>
-      <button class="btn" id="closeStudioBtn" type="button">CLOSE</button>
+      <strong>STUDIO</strong>
+      <button id="closeStudioBtn" class="btn" type="button">CLOSE</button>
     </div>
+
     <div class="studio-body">
       <div class="field">
-        <label for="avatarInput">AVATAR IMAGE</label>
-        <input id="avatarInput" type="file" accept="image/*" />
+        <label for="ambientAudioInput">AMBIENT SONG (OVERRIDE)</label>
+        <input id="ambientAudioInput" type="text" placeholder="./assets/hum.mp3 or ./hum.mp3" />
       </div>
-      <div class="field">
-        <label for="ambientInput">AMBIENT SONG (OVERRIDE)</label>
-        <input id="ambientInput" type="file" accept="audio/*" />
-      </div>
-      <div class="field">
-        <label for="wrathInput">WRATH SONG (OVERRIDE)</label>
-        <input id="wrathInput" type="file" accept="audio/*" />
-      </div>
-      <div class="field">
-        <label for="chaptersEditor">CHAPTERS JSON</label>
-        <textarea id="chaptersEditor"></textarea>
-      </div>
-      <button class="action-btn primary" id="saveStudioBtn" type="button">SAVE &amp; APPLY CHAPTERS</button>
-    </div>
-  </div>
 
-  <script src="./js/chapters.js"></script>
-  <script src="./js/audio.js"></script>
-  <script src="./js/app.js"></script>
+      <div class="field">
+        <label for="wrathAudioInput">WRATH SONG (OVERRIDE)</label>
+        <input id="wrathAudioInput" type="text" placeholder="./assets/wrath.mp3 or ./wrath.mp3" />
+      </div>
+
+      <div class="field">
+        <label for="chaptersJsonInput">CHAPTERS JSON</label>
+        <textarea id="chaptersJsonInput"></textarea>
+      </div>
+
+      <div class="story-actions">
+        <button id="saveStudioBtn" class="action-btn primary" type="button">APPLY & SAVE</button>
+        <button id="resetStudioBtn" class="action-btn" type="button">RESET DEFAULT</button>
+      </div>
+    </div>
+  </aside>
+
+  <script src="js/chapters.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/app.js"></script>
 </body>
 </html>
