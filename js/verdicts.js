@@ -1,33 +1,61 @@
 const VerdictSystem = (() => {
-  const defaultRightLine = "Admitting it doesn't make you look brave—it just proves how easy it is to crack you.";
-  const defaultWrongLine = "Lying to yourself is even sadder than getting caught. You look completely pathetic.";
-
   function getAnswerVerdict(chapter, isCorrect) {
-    if (isCorrect) {
-      return (chapter && chapter.rightLine) || defaultRightLine;
+    if (!chapter) {
+      return isCorrect
+        ? "Admitting it doesn't make you look brave—it just proves how easy it is to crack you."
+        : "Lying to yourself is even sadder than getting caught. You look completely pathetic.";
     }
-    return (chapter && chapter.wrongLine) || defaultWrongLine;
+
+    if (isCorrect) {
+      return (
+        chapter.rightLine ||
+        "Look how fast you fold when someone calls your bluff. Owning the crack doesn't make you untouchable—it just shows how thin your armor really is."
+      );
+    }
+
+    return (
+      chapter.wrongLine ||
+      "Keep pretending you're unbothered. Every excuse you pull out just makes your real weakness louder."
+    );
   }
 
   function calculateExpulsion(score, total) {
-    const safeTotal = Math.max(1, Number(total || 4));
-    const safeScore = Math.max(0, Number(score || 0));
-    const ratio = Math.min(1, safeScore / safeTotal);
-    const percentage = Math.min(100, Math.max(90, 90 + Math.round(ratio * 10)));
+    const safeTotal = Math.max(1, Number(total) || 4);
+    const safeScore = Math.max(0, Math.min(safeTotal, Number(score) || 0));
+    const ratio = safeScore / safeTotal;
 
-    let taunt = "EXPELLED. ALL THAT FAKE CONFIDENCE AND YOU STILL ENDED UP THROWN OUT LIKE TRASH. GET OUT.";
-    if (safeScore >= safeTotal) {
-      taunt = "GOT EVERY ANSWER RIGHT AND STILL THOUGHT YOU MATTERED? EXPELLED ANYWAY—YOUR EGO IS A JOKE. OUT.";
-    } else if (safeScore > 0) {
-      taunt = "HALF-BAKED EXCUSES AND WEAK ANSWERS. EXPELLED ON THE SPOT—NOBODY WANTS YOUR NOISE HERE. LEAVE.";
-    } else {
-      taunt = "ZERO REAL DEFENSE, ZERO SPINE, EMBARRASSING FROM START TO FINISH. EXPELLED. GET OUT OF SIGHT.";
+    if (safeScore === 0) {
+      return {
+        percentage: 100,
+        label: "100% — EXPELLED",
+        taunt:
+          "100% EXPELLED. ZERO SELF-AWARENESS, ALL EGO, AND EVERY SINGLE EXCUSE FELL APART ON CONTACT. GET OUT."
+      };
+    }
+
+    if (ratio < 0.5) {
+      return {
+        percentage: 92,
+        label: "92% — EXPELLED",
+        taunt:
+          "92% EXPELLED. YOU WALKED IN ACTING untouchable AND LEFT EXPOSED AT EVERY TURN. DROP THE ACT AND WALK OUT."
+      };
+    }
+
+    if (ratio < 1) {
+      return {
+        percentage: 78,
+        label: "78% — NEAR EXPULSION",
+        taunt:
+          "78% EXPELLED. HALF-TRUTHS AND DEFENSIVE POSTURING WON'T SAVE YOU HERE—YOU'RE STILL BARELY HANGING BY A THREAD."
+      };
     }
 
     return {
-      percentage,
-      label: `${percentage}% — EXPELLED`,
-      taunt
+      percentage: 60,
+      label: "60% — EXPOSED",
+      taunt:
+        "60% EXPOSED. EVEN WHEN YOU ADMITTED THE TRUTH, IT STILL HURT TO HEAR IT OUT LOUD. DON'T GET COCKY."
     };
   }
 
