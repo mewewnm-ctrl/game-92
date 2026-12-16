@@ -1,59 +1,33 @@
 const DEFAULT_CHAPTERS = [
   {
     id: 1,
-    title: "YOU STILL PRETEND YOU'RE CALM",
-    prompt: "Your hands shake every time someone looks slightly too long, yet you walk in acting like you're untouchable. Why bother putting on a mask that already has cracks all over it?",
+    title: "DESPERATE TO LOOK UNBOTHERED",
+    prompt: "You walk in acting like nothing can touch you, yet every move screams for attention. The moment no one is hyping you up, the whole act starts itching. Who are you really trying to convince?",
     choices: [
-      { label: "I don't shake—you're just imagining things.", icon: "eye" },
-      { label: "I stay quiet so I don't give you anything.", icon: "eye" },
-      { label: "Maybe I am a little on edge...", icon: "eye" },
-      { label: "Say whatever you want, I don't care.", icon: "eye" }
+      {
+        label: "I don't care what people think of me.",
+        icon: "eye",
+        roast: "People who genuinely don't care don't announce it like a shield. You care so much it practically leaks out of every defensive line you pick."
+      },
+      {
+        label: "I'm just calm by nature.",
+        icon: "eye",
+        roast: "Calm people don't need to audition for calm. You're holding your breath hoping nobody notices how fast your guard slips."
+      },
+      {
+        label: "Yeah, I hate feeling ignored or underestimated.",
+        icon: "eye",
+        roast: "Admitting it doesn't make you look tough—it just confirms how easily your ego starves the second the spotlight shifts."
+      },
+      {
+        label: "That's your projection, not me.",
+        icon: "eye",
+        roast: "Calling it 'projection' is just a lazy dodge when someone nails the exact nerve you didn't want touched."
+      }
     ],
     answer: 2,
-    rightLine: "Look at you finally cracking for half a second—adorable how fragile you are the moment nobody claps for you.",
-    wrongLine: "Pathetic lie. Everyone sees right through that fake calm—you look desperate trying to hide how rattled you are."
-  },
-  {
-    id: 2,
-    title: "WEAKNESS ON DISPLAY",
-    prompt: "Every hesitation you try to bury comes right back up the second someone presses a sore spot. Do you actually think you're hard to read?",
-    choices: [
-      { label: "You don't know anything about me.", icon: "eye" },
-      { label: "I'm stronger than you think.", icon: "eye" },
-      { label: "Yeah, I hate when people hit where it hurts.", icon: "eye" },
-      { label: "Stop acting like you've figured me out.", icon: "eye" }
-    ],
-    answer: 2,
-    rightLine: "Bingo. Hit the sore spot once and your whole tough act falls apart like cheap paper.",
-    wrongLine: "You're an open book written in shaky handwriting—trying to sound tough only makes your weakness louder."
-  },
-  {
-    id: 3,
-    title: "CORNERED IN YOUR OWN WORDS",
-    prompt: "You talk big until someone corners you with your own contradictions. When the excuse runs out, what's left of you?",
-    choices: [
-      { label: "I didn't contradict anything.", icon: "eye" },
-      { label: "I was just testing what you'd say.", icon: "eye" },
-      { label: "Fine, I backed myself into a corner.", icon: "eye" },
-      { label: "This doesn't prove anything.", icon: "eye" }
-    ],
-    answer: 2,
-    rightLine: "Cornered and folded—took you long enough to admit you walked straight into the trap yourself.",
-    wrongLine: "Look at you scrambling for another excuse when backed into a wall. Embarrassing doesn't even cover it."
-  },
-  {
-    id: 4,
-    title: "NO WAY OUT OF THIS ONE",
-    prompt: "You came all this way thinking you'd look smart, and now you're completely exposed. Ready to own how loud your ego is compared to how little is behind it?",
-    choices: [
-      { label: "I didn't come here to prove anything.", icon: "eye" },
-      { label: "You're just trying to get under my skin.", icon: "eye" },
-      { label: "Yeah, my ego got ahead of me.", icon: "eye" },
-      { label: "Whatever. I'm done with this.", icon: "eye" }
-    ],
-    answer: 2,
-    rightLine: "Big ego, zero cover—at least for one second you stopped embarrassing yourself with denial.",
-    wrongLine: "All that attitude and not a single real defense left. You walked in loud and got torn apart effortlessly."
+    rightLine: "Look how fast the 'unbothered' mask cracks when your hunger for attention gets called out. Owning it doesn't make you untouchable—it just shows how thin your skin is.",
+    wrongLine: "Trying to act cool while getting rattled by a single line is embarrassing. Everyone sees the gap between how tough you sound and how shaky you actually are."
   }
 ];
 
@@ -201,6 +175,7 @@ function selectAnswer(idx, btn) {
   GameState.answered = true;
 
   const ch = GameState.chapters[GameState.index];
+  const chosenItem = ch && Array.isArray(ch.choices) ? ch.choices[idx] : null;
   const allButtons = document.querySelectorAll("#choicesList .choice-item");
   allButtons.forEach((b) => {
     b.disabled = true;
@@ -214,11 +189,23 @@ function selectAnswer(idx, btn) {
   const verdictBox = document.getElementById("verdictBox");
   const storyCard = document.getElementById("storyCard");
   const nextBtn = document.getElementById("nextBtn");
+
+  const fallbackWrong =
+    (chosenItem && chosenItem.roast) ||
+    ch.wrongLine ||
+    "Trying to act cool while getting rattled by a single line is embarrassing.";
+  const fallbackRight =
+    ch.rightLine ||
+    "Owning it doesn't make you untouchable—it just shows how thin your skin is.";
+
   const line = safeVerdict(
-    (v) => v.getAnswerVerdict(ch, isCorrect),
-    isCorrect
-      ? (ch.rightLine || "Admitting it doesn't make you look brave—it just proves how easy it is to crack you.")
-      : (ch.wrongLine || "Lying to yourself is even sadder than getting caught. You look completely pathetic.")
+    (v) => {
+      if (!isCorrect && chosenItem && chosenItem.roast) {
+        return chosenItem.roast;
+      }
+      return v.getAnswerVerdict(ch, isCorrect);
+    },
+    isCorrect ? fallbackRight : fallbackWrong
   );
 
   if (isCorrect) {
@@ -266,7 +253,7 @@ function renderExpulsionVerdict() {
     {
       percentage: 100,
       label: "100% — EXPELLED",
-      taunt: "EXPELLED. ALL THAT FAKE CONFIDENCE AND YOU STILL ENDED UP THROWN OUT LIKE TRASH. GET OUT."
+      taunt: "100% EXPELLED. ZERO SELF-AWARENESS, ALL EGO, AND EVERY SINGLE EXCUSE FELL APART ON CONTACT. GET OUT."
     }
   );
 
@@ -379,6 +366,7 @@ function bindEvents() {
   const playAgainBtn = document.getElementById("playAgainBtn");
   const backEnterBtn = document.getElementById("backEnterBtn");
   const audioToggleBtn = document.getElementById("audioToggleBtn");
+  const pulseChip = document.getElementById("pulseChip");
 
   const studioDrawer = document.getElementById("studioDrawer");
   const studioOpenBtn = document.getElementById("studioOpenBtn");
@@ -444,6 +432,12 @@ function bindEvents() {
         if (GameState.audioOn && a.unlock) a.unlock();
         if (a.sync) a.sync();
       });
+    });
+  }
+
+  if (pulseChip) {
+    pulseChip.addEventListener("click", () => {
+      safeAudio((a) => a.pulseNow && a.pulseNow());
     });
   }
 
