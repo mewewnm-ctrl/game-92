@@ -16,7 +16,7 @@ const AudioSystem = (() => {
       if (!AudioCtx) return false;
       ctx = new AudioCtx();
       masterGain = ctx.createGain();
-      masterGain.gain.value = 0.28;
+      masterGain.gain.value = 0.085;
       masterGain.connect(ctx.destination);
     }
     if (ctx.state === "suspended") {
@@ -25,131 +25,94 @@ const AudioSystem = (() => {
     return true;
   }
 
-  // نغمة وترية يابانية مظلمة (سلم هيروجي / إنسي المشؤوم)
-  function playJapaneseKoto(freq, duration = 0.45, peak = 0.16, detune = 0) {
+  // همهمة ناعمة بطابع صوتي ("mmm / ooh") بدون حدة أو إزعاج
+  function playSoftVocalHum(freq, duration = 1.6, peak = 0.09) {
     if (!ctx || !masterGain) return;
     const now = ctx.currentTime;
 
-    const osc1 = ctx.createOscillator();
-    const osc2 = ctx.createOscillator();
-    const filter = ctx.createBiquadFilter();
-    const gain = ctx.createGain();
+    // مذبذب أساسي + مذبذب توافقي خفيف لإعطاء طابع صوت بشري ناعم
+    const carrier = ctx.createOscillator();
+    const overtone = ctx.createOscillator();
+    const overtoneGain = ctx.createGain();
 
-    osc1.type = "triangle";
-    osc1.frequency.setValueAtTime(freq, now);
-    osc1.detune.setValueAtTime(detune, now);
+    // اهتزاز صوتي خفيف (vibrato) مثل الهمهمة الحقيقية
+    const vibrato = ctx.createOscillator();
+    const vibratoGain = ctx.createGain();
 
-    osc2.type = "sawtooth";
-    osc2.frequency.setValueAtTime(freq * 2, now);
-    osc2.detune.setValueAtTime(-detune, now);
+    // فلتر يشبه رنين الصوت داخل الفم/الأنف
+    const formant1 = ctx.createBiquadFilter();
+    const formant2 = ctx.createBiquadFilter();
+    const lowpass = ctx.createBiquadFilter();
+    const env = ctx.createGain();
 
-    filter.type = "bandpass";
-    filter.frequency.setValueAtTime(freq * 2.4, now);
-    filter.Q.setValueAtTime(3.2, now);
+    carrier.type = "triangle";
+    carrier.frequency.setValueAtTime(freq, now);
+    carrier.frequency.linearRampToValueAtTime(freq * 0.985, now + duration);
 
-    const subGain = ctx.createGain();
-    subGain.gain.setValueAtTime(0.18, now);
+    overtone.type = "sine";
+    overtone.frequency.setValueAtTime(freq * 2, now);
+    overtoneGain.gain.setValueAtTime(0.22, now);
 
-    gain.gain.setValueAtTime(0.0001, now);
-    gain.gain.linearRampToValueAtTime(peak, now + 0.015);
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+    vibrato.type = "sine";
+    vibrato.frequency.setValueAtTime(4.6, now);
+    vibratoGain.gain.setValueAtTime(3.2, now);
 
-    osc1.connect(filter);
-    osc2.connect(subGain);
-    subGain.connect(filter);
-    filter.connect(gain);
-    gain.connect(masterGain);
+    vibrato.connect(vibratoGain);
+    vibratoGain.connect(carrier.frequency);
+    vibratoGain.connect(overtone.frequency);
 
-    osc1.start(now);
-    osc2.start(now);
-    osc1.stop(now + duration + 0.03);
-    osc2.stop(now + duration + 0.03);
-  }
+    formant1.type = "bandpass";
+    formant1.frequency.setValueAtTime(780, now);
+    formant1.Q.setValueAtTime(3.5, now);
 
-  // صوت نبض قلب مريب يتسارع مع التوتر والغضب
-  function playHeartbeat(wrath = false) {
-    if (!ctx || !masterGain) return;
-    const now = ctx.currentTime;
+    formant2.type = "peaking";
+    formant2.frequency.setValueAtTime(1450, now);
+    formant2.gain.setValueAtTime(4, now);
+    formant2.Q.setValueAtTime(2.2, now);
 
-    [0, wrath ? 0.13 : 0.17].forEach((offset, i) => {
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = "sine";
-      const startFreq = i === 0 ? (wrath ? 78 : 66) : (wrath ? 62 : 52);
-      osc.frequency.setValueAtTime(startFreq, now + offset);
-      osc.frequency.exponentialRampToValueAtTime(28, now + offset + 0.14);
+    lowpass.type = "lowpass";
+    lowpass.frequency.setValueAtTime(1750, now);
 
-      const amp = i === 0 ? (wrath ? 0.42 : 0.28) : (wrath ? 0.28 : 0.18);
-      gain.gain.setValueAtTime(0.0001, now + offset);
-      gain.gain.linearRampToValueAtTime(amp, now + offset + 0.015);
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + offset + 0.16);
+    // دخول وخروج ناعم جدًا بدون طقطقة
+    env.gain.setValueAtTime(0.0001, now);
+    env.gain.linearRampToValueAtTime(peak, now + 0.28);
+    env.gain.setValueAtTime(peak * 0.88, now + duration * 0.65);
+    env.gain.exponentialRampToValueAtTime(0.0001, now + duration);
 
-      osc.connect(gain);
-      gain.connect(masterGain);
+    carrier.connect(formant1);
+    overtone.connect(overtoneGain);
+    overtoneGain.connect(formant1);
 
-      osc.start(now + offset);
-      osc.stop(now + offset + 0.18);
-    });
-  }
+    formant1.connect(formant2);
+    formant2.connect(lowpass);
+    lowpass.connect(env);
+    env.connect(masterGain);
 
-  // رنة حادة مزعجة بأسلوب رعب ياباني / مريم
-  function playEerieHighNote(freq, duration = 0.28, peak = 0.07) {
-    if (!ctx || !masterGain) return;
-    const now = ctx.currentTime;
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
+    carrier.start(now);
+    overtone.start(now);
+    vibrato.start(now);
 
-    osc.type = "sine";
-    osc.frequency.setValueAtTime(freq, now);
-    osc.frequency.linearRampToValueAtTime(freq * 0.97, now + duration);
-
-    gain.gain.setValueAtTime(0.0001, now);
-    gain.gain.linearRampToValueAtTime(peak, now + 0.02);
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
-
-    osc.connect(gain);
-    gain.connect(masterGain);
-
-    osc.start(now);
-    osc.stop(now + duration + 0.03);
+    const stopAt = now + duration + 0.08;
+    carrier.stop(stopAt);
+    overtone.stop(stopAt);
+    vibrato.stop(stopAt);
   }
 
   function tick() {
     if (!isRunning || !ctx) return;
 
     const wrath = Boolean(typeof GameState !== "undefined" && GameState.wrath);
-    const tension = Number((typeof GameState !== "undefined" && GameState.tension) || 25);
 
-    // سلم ياباني قاتم (D, Eb, G, A, Bb, D5, Eb5)
-    const normalScale = [146.83, 155.56, 196.00, 220.00, 233.08, 293.66, 311.13];
-    const wrathScale = [146.83, 155.56, 207.65, 220.00, 277.18, 311.13, 415.30];
-    const scale = wrath ? wrathScale : normalScale;
+    // طبقات ناعمة للهمهمة (بالترددات المتوسطة/الناعمة)
+    const gentleNotes = [329.63, 392.00, 440.00, 392.00, 349.23, 329.63];
+    const wrathNotes = [349.23, 415.30, 466.16, 415.30, 369.99, 329.63];
+    const notes = wrath ? wrathNotes : gentleNotes;
 
-    const pattern = [0, 2, 1, 4, 2, 3, 6, 4];
-    const noteFreq = scale[pattern[step % pattern.length]];
-
-    playJapaneseKoto(
-      noteFreq,
-      wrath ? 0.34 : 0.52,
-      wrath ? 0.19 : 0.14,
-      wrath ? (step % 2 === 0 ? 18 : -18) : (step % 3 === 0 ? 6 : -6)
-    );
-
-    if (step % 2 === 0 || wrath) {
-      playHeartbeat(wrath);
-    }
-
-    if (step % 4 === 2) {
-      const highFreq = wrath ? 1174.66 : 880.0;
-      playEerieHighNote(highFreq, wrath ? 0.36 : 0.25, wrath ? 0.095 : 0.055);
-    }
+    const freq = notes[step % notes.length];
+    playSoftVocalHum(freq, wrath ? 1.35 : 1.75, wrath ? 0.095 : 0.08);
 
     step += 1;
-
-    const baseInterval = wrath ? 340 : 540;
-    const tensionAdjustment = Math.floor((tension / 100) * 140);
-    const nextDelay = Math.max(220, baseInterval - tensionAdjustment);
-
+    const nextDelay = wrath ? 980 : 1280;
     loopTimer = setTimeout(tick, nextDelay);
   }
 
@@ -171,14 +134,14 @@ const AudioSystem = (() => {
       }
       isRunning = false;
       if (masterGain && ctx) {
-        masterGain.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.05);
+        masterGain.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.06);
       }
       return;
     }
 
     if (!ensureContext()) return;
     const wrath = Boolean(typeof GameState !== "undefined" && GameState.wrath);
-    masterGain.gain.setTargetAtTime(wrath ? 0.36 : 0.26, ctx.currentTime, 0.08);
+    masterGain.gain.setTargetAtTime(wrath ? 0.1 : 0.082, ctx.currentTime, 0.14);
 
     if (!isRunning) {
       isRunning = true;
