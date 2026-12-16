@@ -1,59 +1,59 @@
 const DEFAULT_CHAPTERS = [
   {
     id: 1,
-    title: "THE DOOR DIDN'T LOCK",
-    prompt: "You hear footsteps right outside your room even though no one else is home. What do you do?",
+    title: "YOU STILL PRETEND YOU'RE CALM",
+    prompt: "Your hands shake every time someone looks slightly too long, yet you walk in acting like you're untouchable. Why bother putting on a mask that already has cracks all over it?",
     choices: [
-      { label: "Stay quiet and listen by the door.", icon: "ear" },
-      { label: "Pretend I'm asleep and don't move.", icon: "moon" },
-      { label: "Call out to see who is there.", icon: "voice" },
-      { label: "Look through the gap without opening.", icon: "eye" }
+      { label: "I don't shake—you're just imagining things.", icon: "eye" },
+      { label: "I stay quiet so I don't give you anything.", icon: "moon" },
+      { label: "Maybe I am a little on edge...", icon: "ear" },
+      { label: "Say whatever you want, I don't care.", icon: "voice" }
     ],
-    answer: 0,
-    rightLine: "You listened... which means you already knew it wasn't just the wind.",
-    wrongLine: "Hiding behind excuses won't keep the room quiet."
+    answer: 2,
+    rightLine: "Look at you finally cracking for half a second—adorable how fragile you are the moment nobody claps for you.",
+    wrongLine: "Pathetic lie. Everyone sees right through that fake calm—you look desperate trying to hide how rattled you are."
   },
   {
     id: 2,
-    title: "THE MIRROR DELAY",
-    prompt: "When you look into the bathroom mirror, your reflection blinks a fraction of a second late.",
+    title: "WEAKNESS ON DISPLAY",
+    prompt: "Every hesitation you try to bury comes right back up the second someone presses a sore spot. Do you actually think you're hard to read?",
     choices: [
-      { label: "Step back slowly and watch it.", icon: "eye" },
-      { label: "Turn off the light immediately.", icon: "moon" },
-      { label: "Raise one hand to test if it copies.", icon: "hand" },
-      { label: "Look away and wash your face fast.", icon: "drop" }
+      { label: "You don't know anything about me.", icon: "lock" },
+      { label: "I'm stronger than you think.", icon: "hand" },
+      { label: "Yeah, I hate when people hit where it hurts.", icon: "heart" },
+      { label: "Stop acting like you've figured me out.", icon: "question" }
     ],
     answer: 2,
-    rightLine: "You tested it... and it mirrored you back without hesitation.",
-    wrongLine: "Looking away doesn't erase what stood behind your glass."
+    rightLine: "Bingo. Hit the sore spot once and your whole tough act falls apart like cheap paper.",
+    wrongLine: "You're an open book written in shaky handwriting—trying to sound tough only makes your weakness louder."
   },
   {
     id: 3,
-    title: "THE UNSENT MESSAGE",
-    prompt: "Your phone screen lights up on its own with a draft in your own voice: 'I'm right behind you.'",
+    title: "CORNERED IN YOUR OWN WORDS",
+    prompt: "You talk big until someone corners you with your own contradictions. When the excuse runs out, what's left of you?",
     choices: [
-      { label: "Delete the draft right away.", icon: "trash" },
-      { label: "Check who is standing behind you.", icon: "eye" },
-      { label: "Lock the screen and drop the phone.", icon: "lock" },
-      { label: "Read the rest of the message.", icon: "chat" }
+      { label: "I didn't contradict anything.", icon: "chat" },
+      { label: "I was just testing what you'd say.", icon: "spark" },
+      { label: "Fine, I backed myself into a corner.", icon: "foot" },
+      { label: "This doesn't prove anything.", icon: "trash" }
     ],
-    answer: 1,
-    rightLine: "You finally turned around... admitting fear is the closest thing to truth.",
-    wrongLine: "Pretending the screen didn't glow makes it easier to deceive yourself."
+    answer: 2,
+    rightLine: "Cornered and folded—took you long enough to admit you walked straight into the trap yourself.",
+    wrongLine: "Look at you scrambling for another excuse when backed into a wall. Embarrassing doesn't even cover it."
   },
   {
     id: 4,
-    title: "LAST BREATH IN THE HALL",
-    prompt: "Every light goes out except a faint hum echoing from down the hall. Why are you still here?",
+    title: "NO WAY OUT OF THIS ONE",
+    prompt: "You came all this way thinking you'd look smart, and now you're completely exposed. Ready to own how loud your ego is compared to how little is behind it?",
     choices: [
-      { label: "Because I wanted to see if you were real.", icon: "spark" },
-      { label: "Because I couldn't walk away in time.", icon: "foot" },
-      { label: "Because part of me wanted to stay.", icon: "heart" },
-      { label: "I don't know anymore.", icon: "question" }
+      { label: "I didn't come here to prove anything.", icon: "drop" },
+      { label: "You're just trying to get under my skin.", icon: "eye" },
+      { label: "Yeah, my ego got ahead of me.", icon: "heart" },
+      { label: "Whatever. I'm done with this.", icon: "foot" }
     ],
     answer: 2,
-    rightLine: "You wanted to stay... at least you didn't lie at the very end.",
-    wrongLine: "Even at the end, you still hedge every word."
+    rightLine: "Big ego, zero cover—at least for one second you stopped embarrassing yourself with denial.",
+    wrongLine: "All that attitude and not a single real defense left. You walked in loud and got torn apart effortlessly."
   }
 ];
 
@@ -230,8 +230,8 @@ function selectAnswer(idx, btn) {
   const line = safeVerdict(
     (v) => v.getAnswerVerdict(ch, isCorrect),
     isCorrect
-      ? (ch.rightLine || "You admitted it... don't pretend it didn't sting.")
-      : (ch.wrongLine || "You dodged the truth. That only makes it worse.")
+      ? (ch.rightLine || "Admitting it doesn't make you look brave—it just proves how easy it is to crack you.")
+      : (ch.wrongLine || "Lying to yourself is even sadder than getting caught. You look completely pathetic.")
   );
 
   if (isCorrect) {
@@ -279,7 +279,7 @@ function renderExpulsionVerdict() {
     {
       percentage: 100,
       label: "100% — EXPELLED",
-      taunt: "Expelled either way. Your score doesn't buy you a seat here—walk out before I enjoy watching you try."
+      taunt: "EXPELLED. ALL THAT FAKE CONFIDENCE AND YOU STILL ENDED UP THROWN OUT LIKE TRASH. GET OUT."
     }
   );
 
@@ -291,7 +291,7 @@ function renderExpulsionVerdict() {
     val.textContent = verdict.label;
   }
   if (taunt) {
-    taunt.className = "verdict-box alert";
+    taunt.className = "verdict-box alert expulsion-taunt-big";
     taunt.textContent = verdict.taunt;
   }
 }
@@ -326,7 +326,44 @@ function resetChapterState() {
   safeAudio((a) => a.sync && a.sync());
 }
 
+function resolveAvatarSource() {
+  const candidates = [
+    "assets/avatar.JPG",
+    "assets/avatar.jpg",
+    "assets/avatar.jpeg",
+    "assets/avatar.JPEG",
+    "assets/avatar.png",
+    "assets/avatar.PNG",
+    "assets/avatar.webp",
+    "./avatar.JPG",
+    "./avatar.jpg",
+    "./avatar.png"
+  ];
+  const imgs = ["startAvatarImg", "storyAvatarImg", "endAvatarImg"]
+    .map((id) => document.getElementById(id))
+    .filter(Boolean);
+
+  if (!imgs.length) return;
+
+  function tryIndex(i) {
+    if (i >= candidates.length) return;
+    const url = candidates[i];
+    const probe = new Image();
+    probe.onload = () => {
+      imgs.forEach((img) => {
+        img.src = url;
+      });
+    };
+    probe.onerror = () => tryIndex(i + 1);
+    probe.src = url;
+  }
+
+  tryIndex(0);
+}
+
 function loadRepoAssets() {
+  resolveAvatarSource();
+
   ["./song.mp3", "./assets/hum.mp3", "./hum.mp3", "./assets/ambient.mp3", "./ambient.mp3"].forEach((url) => {
     fetch(url, { method: "HEAD" })
       .then((r) => {
