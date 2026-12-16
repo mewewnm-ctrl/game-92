@@ -92,6 +92,19 @@ const MirrorSystem = (() => {
     return [contradiction, evasion].filter(Boolean).join("\n");
   }
 
+  function getSignals() {
+    const len = history.length;
+    const current = len ? { ...history[len - 1] } : null;
+    const previous = len > 1 ? { ...history[len - 2] } : null;
+    return {
+      current,
+      previous,
+      evasionCount,
+      manipulationCount,
+      totalRecorded: len
+    };
+  }
+
   function getSessionExpose(score = 0, total = 10) {
     const lang = getLang();
     if (!history.length) return "";
@@ -149,6 +162,7 @@ const MirrorSystem = (() => {
 
   return {
     recordChoice,
+    getSignals,
     getSessionExpose,
     reset
   };
