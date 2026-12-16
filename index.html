@@ -3,1087 +3,135 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>92 — Visual Novel & Taunt</title>
-  <style>
-    :root {
-      --bg: #000000;
-      --surface: #070707;
-      --surface-2: #0d0d0d;
-      --line: #1c1c1c;
-      --line-hi: #343434;
-      --grey: #a8a8a8;
-      --grey-hi: #d6d6d6;
-      --grey-dim: #6d6d6d;
-      --crimson: #8f1d1d;
-    }
-
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }
-
-    html, body {
-      min-height: 100%;
-      background: var(--bg);
-      color: var(--grey);
-      font-family: "Courier New", Courier, monospace;
-      line-height: 1.65;
-      overflow-x: hidden;
-    }
-
-    body.wrath {
-      background: #040000;
-    }
-
-    body.wrath .frame {
-      border-color: #4a1414;
-      animation: jitter 0.2s infinite;
-    }
-
-    @keyframes jitter {
-      0% { transform: translate(0, 0); }
-      25% { transform: translate(-1.5px, 1px); }
-      50% { transform: translate(1.5px, -1px); }
-      75% { transform: translate(-1px, -1.5px); }
-      100% { transform: translate(0, 0); }
-    }
-
-    /* Blood smear sweep & fade */
-    #bloodOverlay {
-      position: fixed;
-      inset: 0;
-      z-index: 9999;
-      pointer-events: none;
-      opacity: 0;
-      transform: translateY(-95%);
-      background:
-        radial-gradient(ellipse 95% 32% at 50% 6%, rgba(130, 10, 10, 0.92) 0%, rgba(72, 4, 4, 0.7) 58%, transparent 100%),
-        linear-gradient(180deg, rgba(105, 8, 8, 0.92) 0%, rgba(58, 3, 3, 0.75) 45%, rgba(20, 0, 0, 0.3) 80%, transparent 100%);
-      filter: blur(2px) contrast(135%);
-    }
-
-    #bloodOverlay.play {
-      animation: bloodSmearFade 1.6s cubic-bezier(0.22, 0.85, 0.36, 1) forwards;
-    }
-
-    @keyframes bloodSmearFade {
-      0% {
-        opacity: 0.96;
-        transform: translateY(-92%);
-      }
-      30% {
-        opacity: 0.96;
-        transform: translateY(0%);
-      }
-      62% {
-        opacity: 0.75;
-        transform: translateY(5%);
-      }
-      100% {
-        opacity: 0;
-        transform: translateY(14%);
-      }
-    }
-
-    .wrap {
-      width: 100%;
-      max-width: 1160px;
-      margin: 0 auto;
-      padding: 28px 22px 60px;
-    }
-
-    .frame {
-      width: 100%;
-      background: var(--bg);
-      border: 1px solid var(--line);
-      padding: 28px;
-    }
-
-    .screen {
-      display: none;
-    }
-
-    .screen.active {
-      display: block;
-    }
-
-    .bar {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 14px;
-      padding-bottom: 18px;
-      margin-bottom: 26px;
-      border-bottom: 1px solid var(--line);
-    }
-
-    .tag-row {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 10px;
-    }
-
-    .tag {
-      padding: 6px 12px;
-      border: 1px solid var(--line);
-      background: var(--surface);
-      color: var(--grey);
-      font-size: 12px;
-      letter-spacing: 0.6px;
-    }
-
-    .tag.alert {
-      border-color: var(--crimson);
-      color: #cf8888;
-      background: rgba(143, 29, 29, 0.14);
-    }
-
-    .btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      padding: 10px 16px;
-      background: var(--surface);
-      color: var(--grey-hi);
-      border: 1px solid var(--line-hi);
-      font-family: inherit;
-      font-size: 12px;
-      letter-spacing: 0.6px;
-      cursor: pointer;
-      transition: background 0.16s ease, border-color 0.16s ease;
-    }
-
-    .btn:hover {
-      background: var(--surface-2);
-      border-color: var(--grey-hi);
-    }
-
-    /* Entry screen */
-    .entry-panel {
-      border: 1px solid var(--line-hi);
-      background: var(--surface);
-      padding: 36px 32px;
-    }
-
-    .kicker {
-      font-size: 12px;
-      color: var(--grey-dim);
-      letter-spacing: 1.4px;
-      margin-bottom: 12px;
-    }
-
-    .entry-title {
-      font-size: 28px;
-      color: var(--grey-hi);
-      margin-bottom: 16px;
-    }
-
-    .entry-q {
-      font-size: 17px;
-      color: var(--grey-hi);
-      margin-bottom: 26px;
-      max-width: 920px;
-    }
-
-    .entry-grid {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 16px;
-    }
-
-    .entry-btn {
-      display: flex;
-      align-items: center;
-      gap: 14px;
-      text-align: left;
-      width: 100%;
-      padding: 18px;
-      background: var(--bg);
-      border: 1px solid var(--line);
-      color: var(--grey);
-      font-family: inherit;
-      font-size: 14px;
-      cursor: pointer;
-      transition: border-color 0.16s ease, color 0.16s ease;
-    }
-
-    .entry-btn:hover {
-      border-color: var(--grey-hi);
-      color: var(--grey-hi);
-    }
-
-    /* Guns-style bio card above chapter dialogue */
-    .guns-card {
-      border: 1px solid var(--line-hi);
-      background: var(--surface);
-      padding: 24px;
-      margin-bottom: 24px;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 20px;
-    }
-
-    .profile-left {
-      display: flex;
-      align-items: center;
-      gap: 20px;
-      min-width: 0;
-      flex: 1 1 420px;
-    }
-
-    .avatar-box {
-      width: 96px;
-      height: 96px;
-      flex: 0 0 96px;
-      border: 1px solid var(--line-hi);
-      background: var(--bg);
-      overflow: hidden;
-    }
-
-    .avatar-box img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      display: block;
-    }
-
-    .profile-name {
-      font-size: 24px;
-      color: var(--grey-hi);
-      letter-spacing: 2px;
-      margin-bottom: 4px;
-    }
-
-    .profile-bio {
-      font-size: 13px;
-      color: var(--grey);
-      margin-bottom: 10px;
-    }
-
-    .profile-links {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-    }
-
-    .mini-chip {
-      font-size: 12px;
-      color: var(--grey-dim);
-      border: 1px solid var(--line);
-      background: var(--bg);
-      padding: 4px 10px;
-    }
-
-    .pulse-box {
-      min-width: 210px;
-      border: 1px solid var(--line);
-      background: var(--bg);
-      padding: 14px 16px;
-    }
-
-    .pulse-top {
-      display: flex;
-      justify-content: space-between;
-      font-size: 12px;
-      color: var(--grey-dim);
-      margin-bottom: 8px;
-    }
-
-    .pulse-track {
-      width: 100%;
-      height: 7px;
-      background: var(--surface);
-      border: 1px solid var(--line);
-      overflow: hidden;
-    }
-
-    .pulse-fill {
-      height: 100%;
-      width: 25%;
-      background: var(--grey);
-      transition: width 0.3s ease, background 0.3s ease;
-    }
-
-    .pulse-fill.alert {
-      background: var(--crimson);
-    }
-
-    /* Chapter visual novel box below avatar */
-    .chapter-box {
-      border: 1px solid var(--line-hi);
-      background: var(--surface);
-      padding: 26px;
-    }
-
-    .chapter-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      padding-bottom: 14px;
-      margin-bottom: 18px;
-      border-bottom: 1px solid var(--line);
-    }
-
-    .chapter-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 10px;
-      font-size: 13px;
-      color: var(--grey-hi);
-      letter-spacing: 1px;
-    }
-
-    .game-ico {
-      width: 30px;
-      height: 30px;
-      flex: 0 0 30px;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      border: 1px solid var(--line-hi);
-      background: var(--bg);
-      color: var(--grey-hi);
-    }
-
-    .game-ico svg {
-      width: 16px;
-      height: 16px;
-      stroke: currentColor;
-      fill: none;
-      stroke-width: 1.75;
-    }
-
-    .dialogue-text {
-      font-size: 18px;
-      color: var(--grey-hi);
-      margin-bottom: 22px;
-    }
-
-    .choices {
-      display: grid;
-      grid-template-columns: 1fr;
-      gap: 12px;
-      margin-bottom: 20px;
-    }
-
-    .choice-btn {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      width: 100%;
-      text-align: left;
-      padding: 15px 16px;
-      background: var(--bg);
-      border: 1px solid var(--line);
-      color: var(--grey);
-      font-family: inherit;
-      font-size: 14px;
-      cursor: pointer;
-      transition: border-color 0.16s ease, color 0.16s ease;
-    }
-
-    .choice-btn:hover:not(:disabled) {
-      border-color: var(--grey-hi);
-      color: var(--grey-hi);
-    }
-
-    .choice-btn:disabled {
-      opacity: 0.85;
-      cursor: default;
-    }
-
-    .line-note {
-      padding: 14px 16px;
-      border: 1px solid var(--line);
-      background: var(--bg);
-      font-size: 14px;
-      color: var(--grey);
-      margin-bottom: 18px;
-    }
-
-    .line-note.alert {
-      border-color: #691b1b;
-      color: #d68e8e;
-      background: rgba(143, 29, 29, 0.12);
-    }
-
-    .foot-actions {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      gap: 12px;
-    }
-
-    /* Customize drawer */
-    .drawer {
-      display: none;
-      margin-top: 24px;
-      border: 1px solid var(--line-hi);
-      background: var(--surface);
-      padding: 24px;
-    }
-
-    .drawer.open {
-      display: block;
-    }
-
-    .drawer-grid {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 20px;
-      margin-top: 16px;
-    }
-
-    .field {
-      margin-bottom: 14px;
-    }
-
-    .field label {
-      display: block;
-      font-size: 12px;
-      color: var(--grey-dim);
-      margin-bottom: 6px;
-    }
-
-    input[type="text"], textarea {
-      width: 100%;
-      padding: 10px 12px;
-      background: var(--bg);
-      border: 1px solid var(--line-hi);
-      color: var(--grey-hi);
-      font-family: inherit;
-      font-size: 13px;
-    }
-
-    textarea {
-      min-height: 160px;
-      resize: vertical;
-    }
-
-    @media (max-width: 780px) {
-      .entry-grid, .drawer-grid {
-        grid-template-columns: 1fr;
-      }
-      .wrap {
-        padding: 14px 12px 44px;
-      }
-      .frame {
-        padding: 18px;
-      }
-    }
-  </style>
+  <title>92 — Chapter & Taunt</title>
+  <link rel="stylesheet" href="./css/style.css" />
 </head>
 <body>
-  <div id="bloodOverlay" aria-hidden="true"></div>
+  <div id="bloodSmear" aria-hidden="true"></div>
 
-  <div class="wrap">
-    <main class="frame">
-      <header class="bar">
-        <div class="tag-row">
-          <span class="tag" id="tensionTag">TENSION: 25%</span>
-          <span class="tag" id="bpmTag">PULSE: 78 BPM</span>
-          <span class="tag" id="audioTag">AUDIO: READY</span>
+  <div class="container">
+    <main class="stage">
+      <header class="top-bar">
+        <div class="hud-group">
+          <span class="chip" id="tensionChip">TENSION: 25%</span>
+          <span class="chip" id="pulseChip">PULSE: 78 BPM</span>
+          <span class="chip" id="soundStateChip">AUDIO: READY</span>
         </div>
-        <div class="tag-row">
-          <button class="btn" id="audioBtn" type="button">AUDIO: ON</button>
-          <button class="btn" id="customizeBtn" type="button">CUSTOMIZE</button>
+        <div class="hud-group">
+          <button class="action-btn" id="soundToggleBtn" type="button">AUDIO: ON</button>
+          <button class="action-btn" id="studioToggleBtn" type="button">CUSTOMIZE</button>
         </div>
       </header>
 
-      <!-- 1. IMMEDIATE FEAR ENTRY QUESTION -->
-      <section class="screen active" id="entryScreen">
-        <div class="entry-panel">
-          <div class="kicker">THRESHOLD // BEFORE THE CHAPTER OPENS</div>
-          <h1 class="entry-title">92 ALREADY HEARD YOUR CLICK</h1>
-          <p class="entry-q">
-            You stepped into this link without a plan. Tell me honestly: are you opening this door because you have nerve, or because you are desperate to prove nobody sees how fragile you are?
+      <!-- 1. IMMEDIATE FEAR SCREEN -->
+      <section class="view active" id="fearView">
+        <div class="card">
+          <div class="eyebrow">92 // UNINVITED ENTRY</div>
+          <h1 class="heading">YOU OPENED IT IN THE DARK</h1>
+          <p class="prompt-copy">
+            No warning, no exit sign—just a screen waiting for you. Tell me: are you actually fearless, or are you trying to look tough so nobody sees how easily you crack?
           </p>
-          <div class="entry-grid">
-            <button class="entry-btn" type="button" data-entry="nerve">
-              <span class="game-ico">
-                <svg viewBox="0 0 24 24"><path d="M12 3l8 4v6c0 5-3.4 8.6-8 10-4.6-1.4-8-5-8-10V7l8-4z"/></svg>
-              </span>
-              <span>"I came in calm. Nothing on a screen rattles me."</span>
+          <div class="two-col">
+            <button class="option-card" type="button" data-start="bold">
+              <span class="ico" id="startBoldIco"></span>
+              <span>"I am not rattled easily. Open it."</span>
             </button>
-            <button class="entry-btn" type="button" data-entry="curious">
-              <span class="game-ico">
-                <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M2 12s3.8-7 10-7 10 7 10 7-3.8 7-10 7-10-7-10-7z"/></svg>
-              </span>
-              <span>"I just clicked out of curiosity... I did not expect eyes."</span>
+            <button class="option-card" type="button" data-start="curious">
+              <span class="ico" id="startCuriousIco"></span>
+              <span>"I only clicked out of curiosity..."</span>
             </button>
           </div>
         </div>
       </section>
 
-      <!-- 2. GUNS-STYLE PROFILE + CHAPTER DIALOGUE BELOW -->
-      <section class="screen" id="gameScreen">
-        <div class="guns-card">
-          <div class="profile-left">
-            <div class="avatar-box">
-              <img id="avatarImg" src="" alt="92 Black Hair Character" />
-            </div>
-            <div>
-              <div class="profile-name">92</div>
-              <p class="profile-bio" id="bioText">
-                Black hair in the dark. Watching every excuse you hide behind.
-              </p>
-              <div class="profile-links">
-                <span class="mini-chip" id="stateChip">MOOD: OBSERVER</span>
-                <span class="mini-chip" id="scoreChip">SCORE: 0</span>
-              </div>
-            </div>
+      <!-- 2. GUNS-STYLE CENTERED AVATAR + CHAPTER QUESTION BELOW -->
+      <section class="view" id="playView">
+        <section class="guns-showcase">
+          <div class="avatar-circle">
+            <img id="charAvatar" src="" alt="92 Character" />
           </div>
-
-          <div class="pulse-box">
-            <div class="pulse-top">
-              <span>TENSION METER</span>
-              <span id="meterPct">25%</span>
+          <div class="bio-title">92</div>
+          <p class="bio-line" id="bioLine">Black hair in the dark. Watching every excuse you hide behind.</p>
+          <div class="bio-meta">
+            <span class="mini-tag" id="moodTag">STATE: WATCHING</span>
+            <span class="mini-tag" id="scoreTag">SCORE: 0</span>
+          </div>
+          <div class="tension-box">
+            <div class="tension-head">
+              <span>TENSION</span>
+              <span id="tensionPct">25%</span>
             </div>
-            <div class="pulse-track">
-              <div class="pulse-fill" id="meterFill"></div>
+            <div class="meter">
+              <div class="meter-bar" id="tensionBar"></div>
             </div>
           </div>
-        </div>
+        </section>
 
-        <div class="chapter-box">
-          <div class="chapter-head">
-            <div class="chapter-badge">
-              <span class="game-ico" id="chapterIcon"></span>
-              <span id="chapterTitle">CHAPTER 01 / 05</span>
+        <section class="chapter-panel">
+          <div class="chapter-top">
+            <div class="chapter-label">
+              <span class="ico" id="chapterIco"></span>
+              <span id="chapterHeading">CHAPTER 01</span>
             </div>
-            <span style="font-size: 12px; color: var(--grey-dim);">YANDERE TAUNT</span>
+            <span class="mode-label" id="modeLabel">TAUNT MODE</span>
           </div>
 
-          <h2 class="dialogue-text" id="dialogueText"></h2>
+          <h2 class="chapter-prompt" id="chapterPrompt"></h2>
+          <div class="choices-stack" id="choicesStack"></div>
+          <div class="verdict-box" id="verdictBox">Choose an option. Wrong answers trigger wrath.</div>
 
-          <div class="choices" id="choicesBox"></div>
-
-          <div class="line-note" id="lineNote">
-            Pick an answer. Every wrong move feeds her wrath and speeds up the pulse.
+          <div class="chapter-nav">
+            <button class="action-btn" id="restartChapterBtn" type="button">RESTART</button>
+            <button class="action-btn primary" id="nextChapterBtn" type="button" style="display: none;">NEXT CHAPTER</button>
           </div>
-
-          <div class="foot-actions">
-            <button class="btn" id="resetBtn" type="button">RESTART</button>
-            <button class="btn" id="nextBtn" type="button" style="display: none;">NEXT CHAPTER</button>
-          </div>
-        </div>
+        </section>
       </section>
 
       <!-- 3. END SCREEN -->
-      <section class="screen" id="endScreen">
-        <div class="entry-panel">
-          <div class="kicker">CHAPTER END // 92 REMEMBERS</div>
-          <h2 class="entry-title" id="endHeading">THE ROOM CLOSED AROUND YOUR ANSWER</h2>
-          <p class="entry-q" id="endBody"></p>
-          <div class="tag-row">
-            <button class="btn" id="replayBtn" type="button">PLAY AGAIN</button>
-            <button class="btn" id="editFromEndBtn" type="button">CUSTOMIZE</button>
+      <section class="view" id="endView">
+        <div class="card">
+          <div class="eyebrow">92 // SESSION COMPLETE</div>
+          <h2 class="heading" id="endTitle"></h2>
+          <p class="prompt-copy" id="endSummary"></p>
+          <div class="hud-group">
+            <button class="action-btn primary" id="replayAllBtn" type="button">PLAY AGAIN</button>
+            <button class="action-btn" id="openStudioEndBtn" type="button">CUSTOMIZE</button>
           </div>
         </div>
       </section>
 
-      <!-- CUSTOMIZATION PANEL -->
-      <section class="drawer" id="drawer">
-        <div style="display: flex; justify-content: space-between; align-items: center;">
-          <strong style="color: var(--grey-hi); font-size: 16px;">CUSTOMIZE AVATAR, MUSIC &amp; QUESTIONS</strong>
-          <button class="btn" id="closeDrawerBtn" type="button">CLOSE</button>
+      <!-- CUSTOMIZE DRAWER -->
+      <section class="studio" id="studioPanel">
+        <div class="studio-head">
+          <strong>CUSTOMIZE AVATAR, MUSIC &amp; CHAPTERS</strong>
+          <button class="action-btn" id="closeStudioBtn" type="button">CLOSE</button>
         </div>
-
-        <div class="drawer-grid">
+        <div class="two-col" style="margin-top: 16px;">
           <div>
-            <div class="field">
-              <label for="avatarUpload">Upload Character Avatar (or place ./avatar.png in repo)</label>
-              <input type="file" id="avatarUpload" accept="image/*" />
-            </div>
-            <div class="field">
-              <label for="ambientUpload">Upload Mariam-Style Ambient Music (or ./ambient.mp3)</label>
-              <input type="file" id="ambientUpload" accept="audio/*" />
-            </div>
-            <div class="field">
-              <label for="wrathUpload">Upload Wrath / Wrong-Answer Music (or ./wrath.mp3)</label>
-              <input type="file" id="wrathUpload" accept="audio/*" />
-            </div>
-            <div class="field">
-              <label for="bioInput">Profile Bio Line</label>
-              <input type="text" id="bioInput" value="Black hair in the dark. Watching every excuse you hide behind." />
-            </div>
+            <label class="field-label">Character Avatar (or place ./assets/avatar.png)</label>
+            <input type="file" id="avatarInput" accept="image/*" />
+
+            <label class="field-label">Mariam Ambient Music (or ./assets/ambient.mp3)</label>
+            <input type="file" id="ambientInput" accept="audio/*" />
+
+            <label class="field-label">Wrath Music on Mistake (or ./assets/wrath.mp3)</label>
+            <input type="file" id="wrathInput" accept="audio/*" />
+
+            <label class="field-label">Bio Text</label>
+            <input type="text" id="bioInput" value="Black hair in the dark. Watching every excuse you hide behind." />
           </div>
-
           <div>
-            <div class="field">
-              <label for="questionsEditor">Questions JSON (chapter, icon, prompt, options, answer, rightLine, wrongLine)</label>
-              <textarea id="questionsEditor"></textarea>
-            </div>
-            <button class="btn" id="applyBtn" type="button">SAVE &amp; APPLY</button>
+            <label class="field-label">Chapters JSON</label>
+            <textarea id="chaptersEditor"></textarea>
+            <button class="action-btn primary" id="saveStudioBtn" type="button" style="margin-top: 10px;">APPLY &amp; RESET</button>
           </div>
         </div>
       </section>
     </main>
   </div>
 
-  <script>
-    function fallbackBlackHairSvg() {
-      const svg = `
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 300">
-          <rect width="300" height="300" fill="#050505"/>
-          <path d="M55 110 C55 40, 245 40, 245 110 L262 285 L38 285 Z" fill="#0d0d0d" stroke="#2a2a2a" stroke-width="2"/>
-          <ellipse cx="150" cy="138" rx="48" ry="58" fill="#222222"/>
-          <path d="M100 112 C116 74, 186 74, 200 112 C182 98, 166 96, 152 112 C140 98, 118 100, 100 112 Z" fill="#080808"/>
-          <path d="M106 108 L92 215 L118 215 L124 124 Z" fill="#0a0a0a"/>
-          <path d="M192 108 L208 220 L182 220 L176 122 Z" fill="#0a0a0a"/>
-          <ellipse cx="132" cy="136" rx="10" ry="5.5" fill="#050505"/>
-          <ellipse cx="168" cy="136" rx="10" ry="5.5" fill="#050505"/>
-          <circle cx="132" cy="136" r="2.8" fill="#a8a8a8"/>
-          <circle cx="168" cy="136" r="2.8" fill="#a8a8a8"/>
-          <path d="M138 166 Q150 173 162 166" stroke="#686868" stroke-width="2" fill="none"/>
-        </svg>`;
-      return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
-    }
-
-    const ICONS = {
-      eye: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M2 12s3.8-7 10-7 10 7 10 7-3.8 7-10 7-10-7-10-7z"/></svg>',
-      pulse: '<svg viewBox="0 0 24 24"><path d="M3 12h4l2.5-6 4 12 2.5-6H21"/></svg>',
-      mask: '<svg viewBox="0 0 24 24"><path d="M4 5h16v6c0 5-3.6 8.5-8 9.5-4.4-1-8-4.5-8-9.5V5z"/><circle cx="9.5" cy="11" r="1.2"/><circle cx="14.5" cy="11" r="1.2"/></svg>',
-      blade: '<svg viewBox="0 0 24 24"><path d="M14.5 4.5l5 5L9 20H4v-5L14.5 4.5z"/></svg>',
-      skull: '<svg viewBox="0 0 24 24"><circle cx="12" cy="10" r="7"/><path d="M9 17v4h6v-4"/></svg>'
-    };
-
-    const DEFAULT_CHAPTERS = [
-      {
-        chapter: "CHAPTER 01",
-        icon: "eye",
-        prompt: "You pause before every click, terrified that people see how small your confidence actually is. Why do you act unbothered?",
-        options: [
-          "To hide how easily pressure shakes me",
-          "Because nothing ever affects me",
-          "Because I forgot to blink"
-        ],
-        answer: 0,
-        rightLine: "Honest for once. You put on a calm mask so nobody sees the crack underneath.",
-        wrongLine: "Denial again. The way you hesitate gave away how fragile that armor is."
-      },
-      {
-        chapter: "CHAPTER 02",
-        icon: "mask",
-        prompt: "When someone pulls away or replaces you, what actually cuts deeper than you admit out loud?",
-        options: [
-          "Being treated like I was disposable",
-          "A slow loading screen",
-          "Running out of coffee"
-        ],
-        answer: 0,
-        rightLine: "Being forgotten hurts worst—and 92 knows how to press right on that bruise.",
-        wrongLine: "Laughing it off does not erase how much being overlooked stings."
-      },
-      {
-        chapter: "CHAPTER 03",
-        icon: "pulse",
-        prompt: "Your pulse picks up with every line, yet you still refuse to close the tab. What keeps you glued here?",
-        options: [
-          "Wanting to see if I can handle the tension",
-          "My mouse is broken",
-          "I have nowhere else to be"
-        ],
-        answer: 0,
-        rightLine: "You stay because you crave the rush of being cornered—even when it hurts.",
-        wrongLine: "Blaming the screen is easy. You stayed because you wanted to test your nerve."
-      },
-      {
-        chapter: "CHAPTER 04",
-        icon: "blade",
-        prompt: "When people praise you only on the surface, what do you secretly fear they would think if they knew your real doubts?",
-        options: [
-          "That I am not as strong as I pretend",
-          "That I own too many socks",
-          "That I like quiet rooms"
-        ],
-        answer: 0,
-        rightLine: "Afraid of being exposed as ordinary and fragile. 92 sees right past the act.",
-        wrongLine: "Deflecting fast. A sharp hit always makes people look away."
-      },
-      {
-        chapter: "CHAPTER 05",
-        icon: "skull",
-        prompt: "Final chapter: 92 has watched every choice you made in the dark. Do you own your weakness or keep pretending?",
-        options: [
-          "I own my flaws—and I am still here",
-          "I never had any flaws to begin with",
-          "I am logging off right now"
-        ],
-        answer: 0,
-        rightLine: "You owned it without flinching. 92 lets you walk out—with your pulse still racing.",
-        wrongLine: "Still pretending. 92's wrath echoes in the dark as the room locks behind you."
-      }
-    ];
-
-    const state = {
-      chapters: JSON.parse(JSON.stringify(DEFAULT_CHAPTERS)),
-      index: 0,
-      score: 0,
-      tension: 25,
-      bpm: 78,
-      wrath: false,
-      audioOn: true
-    };
-
-    // Mariam-style music box + heartbeat + wrath shift audio engine
-    const sound = {
-      ctx: null,
-      gain: null,
-      pulseTimer: null,
-      noteTimer: null,
-      step: 0,
-      ambientAudio: null,
-      wrathAudio: null,
-
-      init() {
-        if (!this.ctx) {
-          const Ctx = window.AudioContext || window.webkitAudioContext;
-          this.ctx = new Ctx();
-          this.gain = this.ctx.createGain();
-          this.gain.gain.value = state.audioOn ? 0.35 : 0;
-          this.gain.connect(this.ctx.destination);
-        }
-        if (this.ctx.state === "suspended") {
-          this.ctx.resume().catch(() => {});
-        }
-      },
-
-      setTrack(kind, url) {
-        if (kind === "ambient") {
-          if (this.ambientAudio) this.ambientAudio.pause();
-          this.ambientAudio = url ? Object.assign(new Audio(url), { loop: true, volume: 0.55 }) : null;
-        } else {
-          if (this.wrathAudio) this.wrathAudio.pause();
-          this.wrathAudio = url ? Object.assign(new Audio(url), { loop: true, volume: 0.75 }) : null;
-        }
-      },
-
-      sync() {
-        if (!state.audioOn) {
-          if (this.gain && this.ctx) this.gain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.05);
-          if (this.ambientAudio) this.ambientAudio.pause();
-          if (this.wrathAudio) this.wrathAudio.pause();
-          clearInterval(this.pulseTimer);
-          clearInterval(this.noteTimer);
-          return;
-        }
-
-        this.init();
-        if (this.gain && this.ctx) this.gain.gain.setTargetAtTime(0.35, this.ctx.currentTime, 0.08);
-
-        if (state.wrath && this.wrathAudio) {
-          if (this.ambientAudio) this.ambientAudio.pause();
-          this.wrathAudio.play().catch(() => {});
-        } else if (!state.wrath && this.ambientAudio) {
-          if (this.wrathAudio) this.wrathAudio.pause();
-          this.ambientAudio.play().catch(() => {});
-        }
-
-        clearInterval(this.pulseTimer);
-        clearInterval(this.noteTimer);
-
-        const beatMs = Math.max(420, Math.round(60000 / state.bpm));
-        this.pulseTimer = setInterval(() => this.beat(), beatMs);
-
-        const noteMs = state.wrath ? 250 : 520;
-        this.noteTimer = setInterval(() => this.note(), noteMs);
-      },
-
-      beat() {
-        if (!state.audioOn || !this.ctx || !this.gain) return;
-        const t = this.ctx.currentTime;
-        [0, 0.17].forEach((off, i) => {
-          const osc = this.ctx.createOscillator();
-          const g = this.ctx.createGain();
-          osc.type = "sine";
-          osc.frequency.setValueAtTime(i === 0 ? 60 : 50, t + off);
-          osc.frequency.exponentialRampToValueAtTime(28, t + off + 0.13);
-          const peak = state.wrath ? (i === 0 ? 0.55 : 0.38) : (i === 0 ? 0.25 : 0.16);
-          g.gain.setValueAtTime(0.001, t + off);
-          g.gain.linearRampToValueAtTime(peak, t + off + 0.02);
-          g.gain.exponentialRampToValueAtTime(0.0008, t + off + 0.15);
-          osc.connect(g);
-          g.connect(this.gain);
-          osc.start(t + off);
-          osc.stop(t + off + 0.16);
-        });
-      },
-
-      note() {
-        if (!state.audioOn || !this.ctx || !this.gain) return;
-        if ((state.wrath && this.wrathAudio) || (!state.wrath && this.ambientAudio)) return;
-
-        const calm = [293.66, 349.23, 440.0, 466.16, 349.23, 293.66, 261.63, 220.0];
-        const wrath = [146.83, 155.56, 110.0, 138.59, 146.83, 103.83, 164.81, 110.0];
-        const list = state.wrath ? wrath : calm;
-        const freq = list[this.step++ % list.length];
-
-        const t = this.ctx.currentTime;
-        const osc = this.ctx.createOscillator();
-        const g = this.ctx.createGain();
-        osc.type = state.wrath ? "sawtooth" : "sine";
-        osc.frequency.setValueAtTime(freq, t);
-        g.gain.setValueAtTime(0.001, t);
-        g.gain.linearRampToValueAtTime(state.wrath ? 0.17 : 0.14, t + 0.02);
-        g.gain.exponentialRampToValueAtTime(0.0008, t + (state.wrath ? 0.23 : 0.48));
-        osc.connect(g);
-        g.connect(this.gain);
-        osc.start(t);
-        osc.stop(t + (state.wrath ? 0.24 : 0.5));
-      }
-    };
-
-    // Elements
-    const screens = {
-      entry: document.getElementById("entryScreen"),
-      game: document.getElementById("gameScreen"),
-      end: document.getElementById("endScreen")
-    };
-    const bloodOverlay = document.getElementById("bloodOverlay");
-    const avatarImg = document.getElementById("avatarImg");
-    const tensionTag = document.getElementById("tensionTag");
-    const bpmTag = document.getElementById("bpmTag");
-    const audioTag = document.getElementById("audioTag");
-    const meterPct = document.getElementById("meterPct");
-    const meterFill = document.getElementById("meterFill");
-    const stateChip = document.getElementById("stateChip");
-    const scoreChip = document.getElementById("scoreChip");
-    const chapterIcon = document.getElementById("chapterIcon");
-    const chapterTitle = document.getElementById("chapterTitle");
-    const dialogueText = document.getElementById("dialogueText");
-    const choicesBox = document.getElementById("choicesBox");
-    const lineNote = document.getElementById("lineNote");
-    const nextBtn = document.getElementById("nextBtn");
-    const drawer = document.getElementById("drawer");
-    const questionsEditor = document.getElementById("questionsEditor");
-
-    // Set default avatar, and auto-detect ./avatar.png, ./ambient.mp3, ./wrath.mp3 if uploaded to repo
-    avatarImg.src = fallbackBlackHairSvg();
-    avatarImg.onerror = () => { avatarImg.src = fallbackBlackHairSvg(); };
-
-    (function probeRepoAssets() {
-      const probeImg = new Image();
-      probeImg.onload = () => { avatarImg.src = "./avatar.png"; };
-      probeImg.src = "./avatar.png";
-
-      fetch("./ambient.mp3", { method: "HEAD" })
-        .then((r) => { if (r.ok) sound.setTrack("ambient", "./ambient.mp3"); })
-        .catch(() => {});
-
-      fetch("./wrath.mp3", { method: "HEAD" })
-        .then((r) => { if (r.ok) sound.setTrack("wrath", "./wrath.mp3"); })
-        .catch(() => {});
-    })();
-
-    questionsEditor.value = JSON.stringify(state.chapters, null, 2);
-
-    function showScreen(key) {
-      Object.keys(screens).forEach((k) => {
-        screens[k].classList.toggle("active", k === key);
-      });
-    }
-
-    function playBloodSmear(after) {
-      bloodOverlay.classList.remove("play");
-      void bloodOverlay.offsetWidth;
-      bloodOverlay.classList.add("play");
-      setTimeout(() => { if (typeof after === "function") after(); }, 420);
-      setTimeout(() => { bloodOverlay.classList.remove("play"); }, 1620);
-    }
-
-    function refreshHud() {
-      state.tension = Math.max(10, Math.min(100, state.tension));
-      state.bpm = Math.max(68, Math.min(168, state.bpm));
-
-      tensionTag.textContent = `TENSION: ${state.tension}%`;
-      bpmTag.textContent = `PULSE: ${state.bpm} BPM`;
-      meterPct.textContent = `${state.tension}%`;
-      meterFill.style.width = `${state.tension}%`;
-      scoreChip.textContent = `SCORE: ${state.score}`;
-
-      if (state.wrath) {
-        document.body.classList.add("wrath");
-        tensionTag.classList.add("alert");
-        bpmTag.classList.add("alert");
-        meterFill.classList.add("alert");
-        stateChip.textContent = "MOOD: WRATH";
-        audioTag.textContent = state.audioOn ? "AUDIO: WRATH SHIFT" : "AUDIO: MUTED";
-      } else {
-        document.body.classList.remove("wrath");
-        tensionTag.classList.remove("alert");
-        bpmTag.classList.remove("alert");
-        meterFill.classList.remove("alert");
-        stateChip.textContent = "MOOD: OBSERVER";
-        audioTag.textContent = state.audioOn ? "AUDIO: MARIAM + PULSE" : "AUDIO: MUTED";
-      }
-
-      if (state.audioOn) sound.sync();
-    }
-
-    function renderChapter() {
-      const ch = state.chapters[state.index];
-      if (!ch) return;
-
-      state.bpm = Math.min(168, state.bpm + 6);
-      state.tension = Math.min(100, state.tension + 5);
-      refreshHud();
-
-      chapterIcon.innerHTML = ICONS[ch.icon] || ICONS.eye;
-      chapterTitle.textContent = `${ch.chapter || `CHAPTER 0${state.index + 1}`} / 0${state.chapters.length}`;
-      dialogueText.textContent = ch.prompt;
-      choicesBox.innerHTML = "";
-      lineNote.className = "line-note";
-      lineNote.textContent = "Choose a line. Every wrong move feeds her wrath.";
-      nextBtn.style.display = "none";
-
-      ch.options.forEach((opt, i) => {
-        const b = document.createElement("button");
-        b.type = "button";
-        b.className = "choice-btn";
-        b.innerHTML = `<span class="game-ico">${ICONS[ch.icon] || ICONS.eye}</span><span>${opt}</span>`;
-        b.addEventListener("click", () => pickOption(i, b));
-        choicesBox.appendChild(b);
-      });
-    }
-
-    function pickOption(i, btn) {
-      const ch = state.chapters[state.index];
-      choicesBox.querySelectorAll("button").forEach((x) => { x.disabled = true; });
-      btn.style.borderColor = "#d6d6d6";
-
-      if (i === ch.answer) {
-        state.score += 1;
-        state.tension = Math.min(100, state.tension + 8);
-        state.bpm = Math.min(168, state.bpm + 8);
-        lineNote.className = "line-note";
-        lineNote.textContent = ch.rightLine || "She watches quietly.";
-      } else {
-        state.wrath = true;
-        state.tension = Math.min(100, state.tension + 24);
-        state.bpm = Math.min(168, state.bpm + 26);
-        lineNote.className = "line-note alert";
-        lineNote.textContent = ch.wrongLine || "Wrong choice. 92's wrath takes over.";
-        sound.sync();
-      }
-
-      refreshHud();
-      nextBtn.style.display = "inline-flex";
-      nextBtn.textContent = state.index + 1 >= state.chapters.length ? "FINAL VERDICT" : "NEXT CHAPTER";
-    }
-
-    function finishSession() {
-      showScreen("end");
-      const endHeading = document.getElementById("endHeading");
-      const endBody = document.getElementById("endBody");
-      endHeading.textContent = state.wrath ? "92 HEARD EVERY CRACK IN YOUR GUARD" : "YOU SURVIVED THE CHAPTERS—FOR NOW";
-      endBody.textContent = `Score: ${state.score}/${state.chapters.length} — Final Tension: ${state.tension}% — Pulse: ${state.bpm} BPM.`;
-    }
-
-    function resetSession(goEntry) {
-      state.index = 0;
-      state.score = 0;
-      state.tension = 25;
-      state.bpm = 78;
-      state.wrath = false;
-      refreshHud();
-      sound.sync();
-      if (goEntry) {
-        showScreen("entry");
-      } else {
-        showScreen("game");
-        renderChapter();
-      }
-    }
-
-    document.querySelectorAll("[data-entry]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const mode = btn.getAttribute("data-entry");
-        state.wrath = false;
-        state.index = 0;
-        state.score = 0;
-        state.tension = mode === "nerve" ? 30 : 38;
-        state.bpm = mode === "nerve" ? 86 : 94;
-        if (state.audioOn) {
-          sound.init();
-          sound.sync();
-        }
-        playBloodSmear(() => {
-          showScreen("game");
-          refreshHud();
-          renderChapter();
-        });
-      });
-    });
-
-    nextBtn.addEventListener("click", () => {
-      if (state.index + 1 < state.chapters.length) {
-        state.index += 1;
-        renderChapter();
-      } else {
-        finishSession();
-      }
-    });
-
-    document.getElementById("resetBtn").addEventListener("click", () => resetSession(false));
-    document.getElementById("replayBtn").addEventListener("click", () => resetSession(true));
-
-    document.getElementById("audioBtn").addEventListener("click", function () {
-      state.audioOn = !state.audioOn;
-      this.textContent = state.audioOn ? "AUDIO: ON" : "AUDIO: OFF";
-      sound.sync();
-      refreshHud();
-    });
-
-    document.getElementById("customizeBtn").addEventListener("click", () => drawer.classList.toggle("open"));
-    document.getElementById("editFromEndBtn").addEventListener("click", () => drawer.classList.add("open"));
-    document.getElementById("closeDrawerBtn").addEventListener("click", () => drawer.classList.remove("open"));
-
-    document.getElementById("avatarUpload").addEventListener("change", (e) => {
-      const f = e.target.files && e.target.files[0];
-      if (f) avatarImg.src = URL.createObjectURL(f);
-    });
-
-    document.getElementById("ambientUpload").addEventListener("change", (e) => {
-      const f = e.target.files && e.target.files[0];
-      if (f) {
-        sound.setTrack("ambient", URL.createObjectURL(f));
-        sound.sync();
-      }
-    });
-
-    document.getElementById("wrathUpload").addEventListener("change", (e) => {
-      const f = e.target.files && e.target.files[0];
-      if (f) {
-        sound.setTrack("wrath", URL.createObjectURL(f));
-        sound.sync();
-      }
-    });
-
-    document.getElementById("bioInput").addEventListener("input", (e) => {
-      document.getElementById("bioText").textContent = e.target.value;
-    });
-
-    document.getElementById("applyBtn").addEventListener("click", () => {
-      try {
-        const parsed = JSON.parse(questionsEditor.value);
-        if (!Array.isArray(parsed) || !parsed.length) return alert("Enter a valid questions list.");
-        state.chapters = parsed;
-        drawer.classList.remove("open");
-        resetSession(false);
-      } catch (err) {
-        alert("JSON error: " + err.message);
-      }
-    });
-
-    refreshHud();
-  </script>
+  <script src="./js/chapters.js"></script>
+  <script src="./js/audio.js"></script>
+  <script src="./js/app.js"></script>
 </body>
 </html>
