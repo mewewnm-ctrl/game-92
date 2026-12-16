@@ -19,7 +19,7 @@
       </div>
 
       <div class="controls-group">
-        <button id="langToggleBtn" class="btn" type="button">AR: الفصحى</button>
+        <button id="langToggleBtn" class="btn" type="button">العربية</button>
         <button id="audioToggleBtn" class="btn" type="button">AUDIO: ON</button>
         <button id="studioOpenBtn" class="btn" type="button">STUDIO</button>
       </div>
@@ -67,7 +67,7 @@
             </div>
           </div>
 
-          <p class="lead">Four questions stand between you and the end of this chapter. Every answer leaves a trace.</p>
+          <p class="lead">Ten questions stand between you and the end of this chapter. Every answer leaves a trace.</p>
 
           <div class="start-choices">
             <button id="beginChapterBtn" class="choice-item" type="button">
@@ -99,7 +99,7 @@
           </div>
 
           <div class="chapter-top">
-            <span id="chapterEyebrow" class="eyebrow">SCENE 01 / 04</span>
+            <span id="chapterEyebrow" class="eyebrow">SCENE 01 / 10</span>
           </div>
 
           <h1 id="sceneTitle" class="title-lg">...</h1>
@@ -107,7 +107,7 @@
 
           <div id="choicesList" class="choices"></div>
 
-          <div id="verdictBox" class="verdict-box">
+          <div id="verdictBox" class="verdict-box" style="white-space: pre-line;">
             Choose carefully. Nothing here goes unnoticed.
           </div>
 
@@ -141,7 +141,7 @@
 
           <div class="eyebrow">92 // SESSION CLOSED</div>
           <h2 id="endTitle" class="title-lg">92 HEARD EVERY CRACK IN YOUR GUARD</h2>
-          <p id="endSummary" class="lead">Score: 0/4 — Tension: 25% — Pulse: 78 BPM.</p>
+          <p id="endSummary" class="lead">Score: 0/10 — Tension: 25% — Pulse: 78 BPM.</p>
 
           <div class="meter-block expulsion-meter">
             <div class="meter-head">
@@ -153,7 +153,7 @@
             </div>
           </div>
 
-          <div id="expulsionTaunt" class="verdict-box alert">
+          <div id="expulsionTaunt" class="verdict-box alert expulsion-taunt-big" style="white-space: pre-line;">
             EXPELLED. ALL THAT FAKE CONFIDENCE AND YOU STILL ENDED UP THROWN OUT LIKE TRASH. GET OUT.
           </div>
 
@@ -202,6 +202,7 @@
   <script src="js/verdicts.js"></script>
   <script src="js/audio.js"></script>
   <script src="js/dread.js"></script>
+  <script src="js/mirror.js"></script>
   <script src="js/translate.js"></script>
   <script src="js/app.js"></script>
   <script>
