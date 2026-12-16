@@ -1,33 +1,33 @@
 const DEFAULT_CHAPTERS = [
   {
     id: 1,
-    title: "DESPERATE TO LOOK UNBOTHERED",
-    prompt: "You walk in acting like nothing can touch you, yet every move screams for attention. The moment no one is hyping you up, the whole act starts itching. Who are you really trying to convince?",
+    title: "PERFORMING DETACHMENT FOR AN AUDIENCE",
+    prompt: "You walked in acting like nothing here can touch you, yet you checked the room the second you arrived. People who are actually unbothered don't rehearse how indifferent they look. Who are you performing for?",
     choices: [
       {
-        label: "I don't care what people think of me.",
+        label: "I genuinely don't care what anyone here thinks.",
         icon: "eye",
-        roast: "People who genuinely don't care don't announce it like a shield. You care so much it practically leaks out of every defensive line you pick."
+        roast: "Nobody who actually doesn't care announces it like a badge. You're starving for validation and calling it independence."
       },
       {
-        label: "I'm just calm by nature.",
+        label: "I'm just naturally reserved.",
         icon: "eye",
-        roast: "Calm people don't need to audition for calm. You're holding your breath hoping nobody notices how fast your guard slips."
+        roast: "Reserved people don't stiffen up the second they're observed. You're holding your breath hoping no one notices how easily you crack."
       },
       {
-        label: "Yeah, I hate feeling ignored or underestimated.",
+        label: "Yeah, I hate feeling overlooked or ordinary.",
         icon: "eye",
-        roast: "Admitting it doesn't make you look tough—it just confirms how easily your ego starves the second the spotlight shifts."
+        roast: "There it is: being treated like everyone else eats you alive. You dress up hunger for attention as 'standards' and still look desperate."
       },
       {
-        label: "That's your projection, not me.",
+        label: "You're making things up to get a reaction.",
         icon: "eye",
-        roast: "Calling it 'projection' is just a lazy dodge when someone nails the exact nerve you didn't want touched."
+        roast: "And it worked in three seconds. You claim to be untouchable, yet one accurate sentence already has you defensive."
       }
     ],
     answer: 2,
-    rightLine: "Look how fast the 'unbothered' mask cracks when your hunger for attention gets called out. Owning it doesn't make you untouchable—it just shows how thin your skin is.",
-    wrongLine: "Trying to act cool while getting rattled by a single line is embarrassing. Everyone sees the gap between how tough you sound and how shaky you actually are."
+    rightLine: "Look how cheap that pride sounds out loud: you want eyes on you while pretending you're above everyone in the room.",
+    wrongLine: "Trying to look cold while flinching at the first accurate observation is embarrassing. Your posture is louder than your spine."
   }
 ];
 
@@ -64,6 +64,15 @@ function safeDread(fn) {
       fn(DreadSystem);
     }
   } catch (_) {}
+}
+
+function safeMirror(fn, fallback) {
+  try {
+    if (typeof MirrorSystem !== "undefined" && MirrorSystem) {
+      return fn(MirrorSystem);
+    }
+  } catch (_) {}
+  return fallback;
 }
 
 function safeTranslate(fn, fallback) {
@@ -221,12 +230,15 @@ function renderScene() {
   const verdictBox = document.getElementById("verdictBox");
   const nextBtn = document.getElementById("nextBtn");
 
-  if (eyebrow) eyebrow.textContent = `SCENE 0${GameState.index + 1} / 0${chapters.length}`;
+  const curNum = String(GameState.index + 1).padStart(2, "0");
+  const totNum = String(chapters.length).padStart(2, "0");
+  if (eyebrow) eyebrow.textContent = `SCENE ${curNum} / ${totNum}`;
   if (titleEl) titleEl.textContent = ch.title;
   if (promptEl) promptEl.textContent = ch.prompt;
 
   if (verdictBox) {
     verdictBox.className = "verdict-box";
+    verdictBox.style.whiteSpace = "pre-line";
     verdictBox.textContent = safeTranslate(
       (tr) => tr.t("verdictDefault"),
       "Choose carefully. Nothing here goes unnoticed."
@@ -291,23 +303,31 @@ function selectAnswer(idx, btn) {
     isCorrect ? fallbackRight : fallbackWrong
   );
 
+  const mirrorNote = safeMirror(
+    (m) => m.recordChoice(ch.id || GameState.index + 1, idx, isCorrect),
+    ""
+  );
+  const finalLine = mirrorNote ? `${line}\n\n${mirrorNote}` : line;
+
   if (isCorrect) {
     GameState.score += 1;
     GameState.tension = Math.min(100, GameState.tension + 15);
     GameState.bpm = Math.min(168, GameState.bpm + 14);
     if (verdictBox) {
       verdictBox.className = "verdict-box sweet";
-      verdictBox.textContent = line;
+      verdictBox.style.whiteSpace = "pre-line";
+      verdictBox.textContent = finalLine;
     }
     safeAtmosphere((at) => at.spawnHearts && at.spawnHearts(6));
     safeAudio((a) => a.playCue && a.playCue("truth"));
   } else {
     GameState.wrath = true;
-    GameState.tension = Math.min(100, GameState.tension + 25);
-    GameState.bpm = Math.min(168, GameState.bpm + 24);
+    GameState.tension = Math.min(100, GameState.tension + 28);
+    GameState.bpm = Math.min(168, GameState.bpm + 26);
     if (verdictBox) {
       verdictBox.className = "verdict-box alert";
-      verdictBox.textContent = line;
+      verdictBox.style.whiteSpace = "pre-line";
+      verdictBox.textContent = finalLine;
     }
     safeAtmosphere((at) => {
       at.greyFlash && at.greyFlash(280);
@@ -329,7 +349,7 @@ function renderExpulsionVerdict() {
   const bar = document.getElementById("expulsionBar");
   const val = document.getElementById("expulsionValue");
   const taunt = document.getElementById("expulsionTaunt");
-  const total = GameState.chapters.length || 4;
+  const total = GameState.chapters.length || 10;
   const score = Number(GameState.score || 0);
 
   const baseVerdict = safeVerdict(
@@ -346,6 +366,8 @@ function renderExpulsionVerdict() {
     baseVerdict
   );
 
+  const exposeLine = safeMirror((m) => m.getSessionExpose(score, total), "");
+
   if (bar) {
     bar.style.width = `${verdict.percentage}%`;
     bar.classList.add("alert");
@@ -355,12 +377,13 @@ function renderExpulsionVerdict() {
   }
   if (taunt) {
     taunt.className = "verdict-box alert expulsion-taunt-big";
-    taunt.textContent = verdict.taunt;
+    taunt.style.whiteSpace = "pre-line";
+    taunt.textContent = exposeLine ? `${verdict.taunt}\n\n${exposeLine}` : verdict.taunt;
   }
 }
 
 function showEndScreen() {
-  const total = GameState.chapters.length || 4;
+  const total = GameState.chapters.length || 10;
   const endTitle = document.getElementById("endTitle");
   const endSummary = document.getElementById("endSummary");
   const endCard = document.getElementById("endCard");
@@ -388,6 +411,7 @@ function resetChapterState() {
   GameState.bpm = 78;
   GameState.wrath = false;
   GameState.answered = false;
+  safeMirror((m) => m.reset && m.reset());
   renderHUD();
   safeAudio((a) => a.sync && a.sync());
 }
