@@ -29,7 +29,7 @@
       <section id="view-enter" class="view active">
         <div class="enter-wrap">
           <div class="enter-sub">92 // SIGNAL READY</div>
-          <button id="enterBtn" class="enter-btn" type="button">ENTER</button>
+          <button id="enterBtn" class="enter-btn" type="button" onclick="forceEnterApp()">ENTER</button>
           <div class="enter-hint">Tap ENTER to begin</div>
         </div>
       </section>
@@ -177,5 +177,24 @@
 
   <script src="js/audio.js"></script>
   <script src="js/app.js"></script>
+  <script>
+    function forceEnterApp() {
+      document.querySelectorAll(".view").forEach(function (v) {
+        v.classList.remove("active");
+      });
+      var startView = document.getElementById("view-start");
+      if (startView) {
+        startView.classList.add("active");
+      }
+      try {
+        if (typeof renderHUD === "function") renderHUD();
+      } catch (_) {}
+      try {
+        if (typeof AudioSystem !== "undefined" && AudioSystem && typeof AudioSystem.unlock === "function") {
+          AudioSystem.unlock();
+        }
+      } catch (_) {}
+    }
+  </script>
 </body>
 </html>
