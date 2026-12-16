@@ -42,10 +42,16 @@ const DreadSystem = (() => {
     void whisperEl.offsetWidth;
     whisperEl.classList.add("is-visible");
 
+    try {
+      if (typeof AudioSystem !== "undefined" && AudioSystem && typeof AudioSystem.playCue === "function") {
+        AudioSystem.playCue("whisper");
+      }
+    } catch (_) {}
+
     window.clearTimeout(whisperTimer);
     whisperTimer = window.setTimeout(() => {
       whisperEl.classList.remove("is-visible");
-    }, 2200);
+    }, 2400);
   }
 
   function startPulseGlow(bpm, isWrath) {
