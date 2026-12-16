@@ -1,223 +1,189 @@
 const AudioSystem = (() => {
   let ctx = null;
-  let masterGain = null;
-  let pulseGain = null;
-  let synthGain = null;
-  let isRunning = false;
-  let loopTimer = null;
-
-  const customUrls = {
-    ambient: null,
-    wrath: null
-  };
-
-  let activeAudio = null;
-  let activeUrl = null;
+  let pulseTimer = null;
+  let unlocked = false;
+  let customAmbientUrl = "";
+  let customWrathUrl = "";
+  let bgAudio = null;
 
   function ensureContext() {
-    try {
-      if (!ctx) {
-        const AudioCtx = window.AudioContext || window.webkitAudioContext;
-        if (!AudioCtx) return null;
+    if (!ctx) {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (AudioCtx) {
         ctx = new AudioCtx();
-
-        masterGain = ctx.createGain();
-        masterGain.gain.value = 0.9;
-
-        pulseGain = ctx.createGain();
-        pulseGain.gain.value = 0.9;
-
-        synthGain = ctx.createGain();
-        synthGain.gain.value = 0.35;
-
-        pulseGain.connect(masterGain);
-        synthGain.connect(masterGain);
-        masterGain.connect(ctx.destination);
       }
-
-      if (ctx.state === "suspended") {
-        ctx.resume().catch(() => {});
-      }
-      return ctx;
-    } catch (_) {
-      return null;
     }
+    if (ctx && ctx.state === "suspended") {
+      ctx.resume().catch(() => {});
+    }
+    return ctx;
   }
 
-  function syncCustomAudio() {
-    try {
-      const enabled = typeof GameState === "undefined" ? true : Boolean(GameState.audioOn);
-      const wrath = typeof GameState === "undefined" ? false : Boolean(GameState.wrath);
-      const tension = typeof GameState === "undefined" ? 25 : Number(GameState.tension || 25);
+  function flashPulseVisual(isWrath) {
+    const pulseChip = document.getElementById("pulseChip");
+    if (!pulseChip) return;
 
-      const targetUrl = (wrath && customUrls.wrath) ? customUrls.wrath : customUrls.ambient;
-
-      if (!enabled || !targetUrl) {
-        if (activeAudio && !activeAudio.paused) {
-          activeAudio.pause();
-        }
-        return;
-      }
-
-      if (!activeAudio || activeUrl !== targetUrl) {
-        if (activeAudio) {
-          try { activeAudio.pause(); } catch (_) {}
-        }
-        activeAudio = new Audio(targetUrl);
-        activeAudio.loop = true;
-        activeAudio.playsInline = true;
-        activeAudio.preload = "auto";
-        activeUrl = targetUrl;
-      }
-
-      const tFactor = Math.max(0, Math.min(1, (tension - 20) / 80));
-      const rate = wrath ? 0.98 + tFactor * 0.08 : 0.95 + tFactor * 0.07;
-      if (Math.abs(activeAudio.playbackRate - rate) > 0.03) {
-        activeAudio.playbackRate = rate;
-      }
-
-      if (activeAudio.paused) {
-        activeAudio.play().catch(() => {});
-      }
-    } catch (_) {}
+    pulseChip.classList.remove("pulse-beat", "pulse-beat-wrath");
+    void pulseChip.offsetWidth;
+    pulseChip.classList.add(isWrath ? "pulse-beat-wrath" : "pulse-beat");
   }
 
-  function playTruthPulse(intensity = 1) {
-    try {
-      const c = ensureContext();
-      if (!c || !pulseGain) return;
-      if (typeof GameState !== "undefined" && !GameState.audioOn) return;
+  function triggerSingleBeat(timeOffset, freq, gainPeak) {
+    const audioCtx = ensureContext();
+    if (!audioCtx) return;
 
-      const now = c.currentTime;
-      const scale = Math.max(0.7, Math.min(1.5, intensity));
+    const now = audioCtx.currentTime + (timeOffset || 0);
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
 
-      [
-        { offset: 0, startF: 115, endF: 45, peak: 0.45, dur: 0.16 },
-        { offset: 0.18, startF: 95, endF: 38, peak: 0.3, dur: 0.18 }
-      ].forEach((beat) => {
-        const osc = c.createOscillator();
-        const filter = c.createBiquadFilter();
-        const gain = c.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(freq, now);
+    osc.frequency.exponentialRampToValueAtTime(32, now + 0.15);
 
-        osc.type = "sine";
-        osc.frequency.setValueAtTime(beat.startF, now + beat.offset);
-        osc.frequency.exponentialRampToValueAtTime(beat.endF, now + beat.offset + beat.dur);
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(gainPeak, now + 0.015);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.17);
 
-        filter.type = "lowpass";
-        filter.frequency.setValueAtTime(280, now + beat.offset);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
 
-        const p = beat.peak * scale;
-        gain.gain.setValueAtTime(0.0001, now + beat.offset);
-        gain.gain.linearRampToValueAtTime(p, now + beat.offset + 0.018);
-        gain.gain.exponentialRampToValueAtTime(0.0001, now + beat.offset + beat.dur);
-
-        osc.connect(filter);
-        filter.connect(gain);
-        gain.connect(pulseGain);
-
-        osc.start(now + beat.offset);
-        osc.stop(now + beat.offset + beat.dur + 0.04);
-      });
-    } catch (_) {}
+    osc.start(now);
+    osc.stop(now + 0.18);
   }
 
-  function playSoftCueNote(freq, duration = 0.65, velocity = 0.12) {
-    try {
-      const c = ensureContext();
-      if (!c || !synthGain) return;
-      const now = c.currentTime;
+  function playHeartbeatOnce(forceSound = false) {
+    const enabled = forceSound || !(typeof GameState !== "undefined" && GameState && !GameState.audioOn);
+    const isWrath = Boolean(typeof GameState !== "undefined" && GameState && GameState.wrath);
 
-      const osc = c.createOscillator();
-      const gain = c.createGain();
+    flashPulseVisual(isWrath);
 
+    if (!enabled) return;
+
+    const baseFreq = isWrath ? 78 : 62;
+    const peak = isWrath ? 0.34 : 0.24;
+
+    triggerSingleBeat(0, baseFreq, peak);
+    triggerSingleBeat(0.15, baseFreq * 0.84, peak * 0.78);
+  }
+
+  function schedulePulseLoop() {
+    if (pulseTimer) {
+      clearInterval(pulseTimer);
+      pulseTimer = null;
+    }
+
+    if (!unlocked) return;
+
+    const bpm = (typeof GameState !== "undefined" && GameState && Number(GameState.bpm)) || 78;
+    const clampedBpm = Math.max(55, Math.min(180, bpm));
+    const intervalMs = Math.round(60000 / clampedBpm);
+
+    playHeartbeatOnce(false);
+    pulseTimer = setInterval(() => {
+      playHeartbeatOnce(false);
+    }, intervalMs);
+  }
+
+  function playCue(type) {
+    unlocked = true;
+    ensureContext();
+    if (typeof GameState !== "undefined" && GameState && !GameState.audioOn) return;
+    const audioCtx = ensureContext();
+    if (!audioCtx) return;
+
+    const now = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+
+    if (type === "wrath") {
+      playHeartbeatOnce(true);
+      osc.type = "sawtooth";
+      osc.frequency.setValueAtTime(145, now);
+      osc.frequency.exponentialRampToValueAtTime(46, now + 0.28);
+      gain.gain.setValueAtTime(0.16, now);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.3);
+    } else if (type === "truth") {
+      playHeartbeatOnce(false);
       osc.type = "triangle";
-      osc.frequency.setValueAtTime(freq, now);
+      osc.frequency.setValueAtTime(230, now);
+      osc.frequency.exponentialRampToValueAtTime(115, now + 0.18);
+      gain.gain.setValueAtTime(0.1, now);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.2);
+    } else {
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(190, now);
+      osc.frequency.exponentialRampToValueAtTime(95, now + 0.09);
+      gain.gain.setValueAtTime(0.07, now);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.1);
+    }
 
-      gain.gain.setValueAtTime(0.0001, now);
-      gain.gain.linearRampToValueAtTime(velocity, now + 0.015);
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
-
-      osc.connect(gain);
-      gain.connect(synthGain);
-
-      osc.start(now);
-      osc.stop(now + duration + 0.04);
-    } catch (_) {}
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start(now);
+    osc.stop(now + 0.32);
   }
 
-  function playCue(type = "choice") {
-    try {
-      if (typeof GameState !== "undefined" && !GameState.audioOn) return;
-      ensureContext();
-      if (type === "truth") {
-        playTruthPulse(1.25);
-        playSoftCueNote(392.0, 0.7, 0.11);
-      } else if (type === "wrath") {
-        playTruthPulse(1.1);
-        playSoftCueNote(220.0, 0.75, 0.12);
-      } else {
-        playSoftCueNote(329.63, 0.6, 0.09);
+  function syncBackgroundSong() {
+    const enabled = !(typeof GameState !== "undefined" && GameState && !GameState.audioOn);
+    const isWrath = Boolean(typeof GameState !== "undefined" && GameState && GameState.wrath);
+    const src = (isWrath && customWrathUrl) || customAmbientUrl || "./song.mp3";
+
+    if (!src) return;
+
+    if (!bgAudio) {
+      bgAudio = new Audio(src);
+      bgAudio.loop = true;
+    } else if (bgAudio.getAttribute("data-src") !== src) {
+      const wasPlaying = !bgAudio.paused;
+      bgAudio.src = src;
+      bgAudio.load();
+      if (wasPlaying && enabled) {
+        bgAudio.play().catch(() => {});
       }
-    } catch (_) {}
-  }
+    }
+    bgAudio.setAttribute("data-src", src);
+    bgAudio.volume = isWrath ? 0.45 : 0.25;
 
-  function tick() {
-    if (!isRunning) return;
-    try {
-      const enabled = typeof GameState === "undefined" ? true : Boolean(GameState.audioOn);
-      const tension = typeof GameState === "undefined" ? 25 : Number(GameState.tension || 25);
-      const wrath = typeof GameState === "undefined" ? false : Boolean(GameState.wrath);
-
-      if (enabled && tension >= 55) {
-        const tNorm = Math.max(0, Math.min(1, (tension - 50) / 50));
-        playTruthPulse(0.9 + tNorm * 0.5);
-      }
-
-      const interval = tension >= 75 ? 950 : 1250;
-      loopTimer = setTimeout(tick, wrath ? Math.max(850, interval - 100) : interval);
-    } catch (_) {}
+    if (enabled && unlocked) {
+      bgAudio.play().catch(() => {});
+    } else if (!enabled && bgAudio) {
+      bgAudio.pause();
+    }
   }
 
   function unlock() {
+    unlocked = true;
     ensureContext();
-    syncCustomAudio();
-    if (!isRunning) {
-      isRunning = true;
-      tick();
-    }
+    schedulePulseLoop();
+    syncBackgroundSong();
   }
 
   function sync() {
-    const enabled = typeof GameState === "undefined" ? true : Boolean(GameState.audioOn);
-    if (!enabled) {
-      if (loopTimer) {
-        clearTimeout(loopTimer);
-        loopTimer = null;
-      }
-      isRunning = false;
-      syncCustomAudio();
-      return;
+    if (unlocked) {
+      ensureContext();
+      schedulePulseLoop();
     }
-    ensureContext();
-    syncCustomAudio();
-    if (!isRunning) {
-      isRunning = true;
-      tick();
-    }
+    syncBackgroundSong();
   }
 
-  function setCustomAudio(type, url) {
-    if (type === "ambient" || type === "wrath") {
-      customUrls[type] = url;
-      syncCustomAudio();
+  function setCustomAudio(mode, url) {
+    if (mode === "wrath") {
+      customWrathUrl = url;
+    } else {
+      customAmbientUrl = url;
     }
+    syncBackgroundSong();
   }
 
   return {
     unlock,
     sync,
     playCue,
-    playTruthPulse,
-    setCustomAudio
+    setCustomAudio,
+    pulseNow: () => {
+      unlocked = true;
+      ensureContext();
+      playHeartbeatOnce(true);
+    }
   };
 })();
