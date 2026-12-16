@@ -1,302 +1,302 @@
 const CHAPTERS = [
   {
     id: 1,
-    title: "DRESSING UP INSECURITY AS 'DETACHMENT'",
-    prompt: "Look at you strolling in with that rehearsed 'nothing touches me' face—yet your eyes scanned the room before your feet even stopped. The louder someone claims not to care, the louder their hunger to be picked is.",
+    title: "BIG EGO, FRAGILE NERVES",
+    prompt: "You act so composed and untouchable on the surface, yet one sharp remark and your whole posture tightens. Why do you try so hard to look unbothered when it's obvious you're keeping score?",
     choices: [
       {
-        label: "I genuinely don't care what anyone here thinks.",
+        label: "Nothing gets under my skin that easily.",
         icon: "eye",
-        roast: "Oh, the classic 'I don't care' speech—delivered with the urgency of someone begging to be noticed. Nobody unbothered wears a billboard about it."
+        roast: "Funny how 'nothing gets under my skin' is always said by someone whose jaw just locked up. You feel every single jab."
       },
       {
-        label: "I'm just naturally reserved.",
+        label: "I just don't waste energy reacting.",
         icon: "eye",
-        roast: "'Reserved' is a polite word for stiff as a board the second someone watches you. You're holding your breath hoping your shaky hands don't show."
+        roast: "You don't 'save energy'—you freeze because you don't want anyone to see how rattled you actually got."
       },
       {
-        label: "Yeah, I hate feeling overlooked or ordinary.",
+        label: "Yeah, it stings more than I let on.",
         icon: "eye",
-        roast: "Look how fast the tough act melts when the fear of being 'ordinary' gets poked. Being average is your nightmare, and it shows."
+        roast: "Finally dropped the tough act. It stings—and you hate that anyone can tell."
       },
       {
-        label: "You're making things up to get a reaction.",
+        label: "You're just trying to get a rise out of me.",
         icon: "eye",
-        roast: "And look at you reacting right on cue. Tough guy routine lasted all of three seconds."
+        roast: "And look at the rise I got. Easier than expected."
       }
     ],
     answer: 2,
-    rightLine: "Look how exposed that looks once it's out loud: terrified of blending into the background while acting like the main event.",
-    wrongLine: "Playing 'untouchable' while flinching at a single line is pure comedy. Your facade is held together with spit and wishful thinking."
+    rightLine: "Look how quick that 'unbothered' crown slips once you admit it actually got to you.",
+    wrongLine: "Pretending you don't feel the sting while clearly fuming is pathetic. Your poker face is a joke."
   },
   {
     id: 2,
-    title: "THE FILTERED KNOCKOFF OF YOURSELF",
-    prompt: "You edit every angle, tone, and line like a cheap PR campaign—because deep down you know the unfiltered version of you is way too ordinary to hold anyone's attention.",
+    title: "CURATING YOUR OWN MYTH",
+    prompt: "You polish every word and angle like you're protecting a fragile reputation—afraid that if people saw the messy, ordinary reality behind the curtain, the myth would collapse.",
     choices: [
       {
-        label: "Everyone puts their best foot forward.",
+        label: "Everyone manages how they come across.",
         icon: "eye",
-        roast: "Everyone polishes a little; you're building a whole fake character so nobody spots how hollow the original is."
+        roast: "Everyone edits a bit; you're building a whole PR department just to hide how average the raw version is."
       },
       {
-        label: "What you see is exactly who I am.",
+        label: "There's nothing fake about how I present myself.",
         icon: "eye",
-        roast: "If this stiff, defensive performance is the real deal, yikes. You sound like a bad script trying to pass as a person."
+        roast: "Right—and that's why every line sounds rehearsed to perfection. Zero accident, all control."
       },
       {
-        label: "Yeah, I filter myself so people don't see my flaws.",
+        label: "Yeah, I hide the messier parts of myself.",
         icon: "eye",
-        roast: "Smart move hiding the raw cut—nobody would buy the unedited version anyway."
+        roast: "Because the unfiltered version doesn't look nearly as impressive as the story you sell."
       },
       {
-        label: "You don't know anything about my real life.",
+        label: "You're reading way too much into nothing.",
         icon: "eye",
-        roast: "I don't need your life story when your defensiveness is screaming in 4K. Hit a nerve, didn't I?"
+        roast: "If it were 'nothing', you wouldn't sound so eager to shut it down."
       }
     ],
     answer: 2,
-    rightLine: "Admitting you curate yourself just to survive the room doesn't make you bold—it proves how fragile the raw version is.",
-    wrongLine: "Defending a knockoff version of yourself like it's priceless art is hilarious. Everyone can see the seams."
+    rightLine: "Hiding the messy parts so nobody sees the real cracks—classic self-protection disguised as standards.",
+    wrongLine: "Defending a carefully staged image like it's pure authenticity is hilarious. Everyone sees the strings."
   },
   {
     id: 3,
-    title: "BLAME-SHIFTING CHAMPION",
-    prompt: "Whenever things go sideways, you turn into a walking excuse generator. Bad timing, bad mood, bad luck, bad people—funny how the only thing never at fault is the person making the calls.",
+    title: "EXCUSE ON STANDBY",
+    prompt: "Whenever something slips or goes wrong, you already have a clean alibi ready before the dust even settles. Anything to keep your hands looking spotless.",
     choices: [
       {
-        label: "Sometimes circumstances really do ruin things.",
+        label: "Bad timing and bad luck happen to everyone.",
         icon: "eye",
-        roast: "Strange how 'circumstances' always ambush you right after a sloppy move. Fate must really have it out for a genius like you."
+        roast: "Funny how bad luck always shows up right after your own blind spots. Convenient."
       },
       {
-        label: "I made the best call I could at the time.",
+        label: "I had my reasons at the time.",
         icon: "eye",
-        roast: "'Best call at the time'—the universal excuse for acting on impulse and pride without thinking two steps ahead."
+        roast: "'Had my reasons'—the favorite line for rationalizing bad judgment after the fact."
       },
       {
-        label: "Yeah, I shift blame so I don't look weak or wrong.",
+        label: "Yeah, excuses keep me from looking like the fool.",
         icon: "eye",
-        roast: "Look at that: you'd rather play the victim than admit you tripped over your own ego."
+        roast: "Spot on. You'd rather bend reality than admit you stepped in it yourself."
       },
       {
-        label: "You're twisting situations you weren't part of.",
+        label: "You don't know the full picture.",
         icon: "eye",
-        roast: "No need to twist anything—your own excuses are doing all the heavy lifting to embarrass you."
+        roast: "I don't need a slideshow to see someone dodging the mirror."
       }
     ],
     answer: 2,
-    rightLine: "Dodging blame to protect a fragile ego is pathetic—even when you admit it, you're still trying to look smart for doing it.",
-    wrongLine: "Pointing everywhere except the mirror every time things blow up is a joke. Keep blaming the weather."
+    rightLine: "At least you admit the excuses are there to keep you from looking foolish—even if it still looks foolish.",
+    wrongLine: "Blaming timing and everything else so your ego stays clean is weak. Own the mess."
   },
   {
     id: 4,
-    title: "BITTERNESS IN A CRITIC'S COAT",
-    prompt: "The second someone else gets what you secretly wanted, you suddenly become a 'critic'. Calling it 'overrated' or 'fake' is just how you cope with being left behind.",
+    title: "SECRET SCOREKEEPER",
+    prompt: "You act like you're above comparisons, yet you clock who gets praised, who gets ahead, and who gets attention. You're keeping score in the dark.",
     choices: [
       {
-        label: "I couldn't care less what other people achieve.",
+        label: "I don't compete with anyone.",
         icon: "eye",
-        roast: "Funny how someone who 'doesn't care' keeps track of every win and immediately hunts for a flaw in it."
+        roast: "People who don't compete don't notice every detail of who's ahead of them."
       },
       {
-        label: "Having standards doesn't mean I'm envious.",
+        label: "I just notice things naturally.",
         icon: "eye",
-        roast: "Your 'standards' magically wake up whenever someone passes you. When you're ahead, suddenly the bar is on the floor."
+        roast: "Funny how you only 'notice' the exact things that poke at your pride."
       },
       {
-        label: "Yeah, I downplay others when I feel outdone.",
+        label: "Yeah, watching others get what I want bothers me.",
         icon: "eye",
-        roast: "There's the bitter truth: shrinking someone else's win because watching them shine stings your pride."
+        roast: "There's the real nerve. Watching someone else win while you're stuck watching hurts."
       },
       {
-        label: "That's a cheap assumption.",
+        label: "That's a cheap shot.",
         icon: "eye",
-        roast: "Only feels cheap because it landed right on the bruise you've been hiding."
+        roast: "Only feels like a shot because it landed right where it hurts."
       }
     ],
     answer: 2,
-    rightLine: "Admitting you belittle others when you feel outdone is ugly—and makes your 'high standards' look even faker.",
-    wrongLine: "Pretending you're above it all while quietly choking on someone else's success is painfully transparent."
+    rightLine: "Admitting that watching others get what you want bothers you is ugly—and way more honest than pretending you're blind.",
+    wrongLine: "Claiming you never compare yourself while quietly keeping score is pure denial."
   },
   {
     id: 5,
-    title: "BIG BARK, PAPER THIN",
-    prompt: "You love throwing sharp lines and acting untouchable—until someone returns the exact same energy. Suddenly you're offended, lectured, and acting like a saint.",
+    title: "SHARP TONGUE, GLASS JAW",
+    prompt: "You dish out biting remarks easily enough, yet the second someone holds up a mirror to you, suddenly it's 'too harsh' or 'unfair'.",
     choices: [
       {
-        label: "I can take criticism just fine.",
+        label: "I'm fine when people are honest with me.",
         icon: "eye",
-        roast: "You flinched at one observation and called it an attack. Paper-thin doesn't even cover it."
+        roast: "You say you're fine, yet your whole tone goes stiff the second the spotlight flips on you."
       },
       {
-        label: "There's a difference between honesty and disrespect.",
+        label: "Tone matters just as much as honesty.",
         icon: "eye",
-        roast: "Amazing how it's 'honesty' when it leaves your mouth, and 'disrespect' when it comes back your way."
+        roast: "Funny how 'tone' only becomes an issue when it's aimed back at your own flaws."
       },
       {
-        label: "Yeah, I dish it out way better than I take it.",
+        label: "Yeah, I hate getting the same energy back.",
         icon: "eye",
-        roast: "Dish it out loud, choke on it quiet. Classic double standard."
+        roast: "Brutal to give, allergic to receiving. Classic."
       },
       {
-        label: "You're just trying to provoke me.",
+        label: "You're just being antagonizing for sport.",
         icon: "eye",
-        roast: "And look how effortless it is. You practically volunteer to be provoked."
+        roast: "And you're making it effortless. Keep going."
       }
     ],
     answer: 2,
-    rightLine: "You love holding the knife until the blade turns toward your own cracks. Pure hypocrisy.",
-    wrongLine: "Acting ruthless until the spotlight hits you is sad. You fold faster than the people you mock."
+    rightLine: "Hating the exact energy you dish out exposes how fragile that 'tough' front actually is.",
+    wrongLine: "Lecturing about tone the second someone hits back is pathetic. Take what you dish out."
   },
   {
     id: 6,
-    title: "INSTANT REVISIONIST",
-    prompt: "Quote your own words back to you and watch the sudden gymnastics: 'that's not what I meant', 'out of context'. Anything to avoid looking wrong for five seconds.",
+    title: "MOVING THE GOALPOSTS",
+    prompt: "When your words get called out, suddenly 'that's not what I meant' or 'you misunderstood'. Anything to slip out of being cornered.",
     choices: [
       {
-        label: "Context actually does change everything.",
+        label: "People often twist what I say.",
         icon: "eye",
-        roast: "You only summon 'context' like a magic spell when your own words make you look small."
+        roast: "If everyone 'twists' your words right when you're backed into a corner, maybe your words aren't the problem—your escape plan is."
       },
       {
-        label: "People constantly misunderstand me.",
+        label: "Clarifying isn't the same as backing down.",
         icon: "eye",
-        roast: "When 'everyone misunderstands' you the second you're cornered, it's not a communication issue—it's spin."
+        roast: "Funny how 'clarifying' only happens when your first line didn't land the way you wanted."
       },
       {
-        label: "Yeah, I twist my meaning to save face.",
+        label: "Yeah, I reframe things when I'm cornered.",
         icon: "eye",
-        roast: "Caught mid-backflip. Saving face matters more to you than being straight."
+        roast: "Caught mid-pivot. Reframing is just damage control with better vocabulary."
       },
       {
-        label: "You're nitpicking every word.",
+        label: "You're picking apart every phrasing.",
         icon: "eye",
-        roast: "Repeating what you said isn't nitpicking—you just hate getting pinned down."
+        roast: "Quoting you back isn't picking apart—it's just inconvenient for your story."
       }
     ],
     answer: 2,
-    rightLine: "Rewriting what you meant on the spot to save face is weak—even when you admit it, you sound slippery.",
-    wrongLine: "Backpedaling while claiming 'misunderstanding' fools nobody who's actually watching."
+    rightLine: "Reframing your words the moment you get cornered shows how badly you hate being pinned down.",
+    wrongLine: "Pretending you were misunderstood every time you get caught is transparent and weak."
   },
   {
     id: 7,
-    title: "FAKE 'PEACE', REAL RETREAT",
-    prompt: "Slap 'protecting my peace' on it and strut away like a philosopher—when really you're bolting because you know you're about to get torn apart.",
+    title: "CONVENIENT DETACHMENT",
+    prompt: "You call it 'protecting my peace' or 'moving on' whenever a confrontation gets uncomfortable—convenient how 'peace' always arrives right before accountability.",
     choices: [
       {
-        label: "I don't owe anyone an explanation.",
+        label: "Protecting my peace isn't a crime.",
         icon: "eye",
-        roast: "'I don't owe an explanation'—the battle cry of someone with zero ground left to stand on."
+        roast: "No crime—just a very convenient word when you don't want to face an uncomfortable truth."
       },
       {
-        label: "Walking away is the mature choice.",
+        label: "I choose where I spend my energy.",
         icon: "eye",
-        roast: "Funny how 'maturity' only shows up when you're losing, never when you're winning."
+        roast: "You spend plenty of energy defending yourself—just not when it requires owning a flaw."
       },
       {
-        label: "Yeah, I call it peace when I'm really just escaping.",
+        label: "Yeah, I bail when things get uncomfortable.",
         icon: "eye",
-        roast: "There it is: calling a retreat 'peace' so you don't have to admit you ran."
+        roast: "At least you dropped the wellness disguise. Bailing is still bailing."
       },
       {
-        label: "You don't know what I've dealt with.",
+        label: "You don't know what I deal with.",
         icon: "eye",
-        roast: "Dragging past baggage onto the stage to dodge right now is getting old."
+        roast: "Using 'you don't know' as a shield gets old fast."
       }
     ],
     answer: 2,
-    rightLine: "Calling running away 'protecting your peace' is the oldest trick in the book—and it doesn't fool anyone here.",
-    wrongLine: "Hiding behind fake boundaries the moment heat hits doesn't look deep—it looks like a sprint."
+    rightLine: "Bailing the second things get uncomfortable and calling it 'peace'—everyone sees through that.",
+    wrongLine: "Hiding behind 'energy' and 'peace' every time pressure rises just looks like running."
   },
   {
     id: 8,
-    title: "FAIR-WEATHER PRINCIPLES",
-    prompt: "Big talk about loyalty, honesty, and principles—right up until keeping them costs you comfort or status. Then suddenly the rules change.",
+    title: "FLEXIBLE CONVICTIONS",
+    prompt: "You sound big on loyalty, truth, and principles—until sticking to them costs you comfort or status. Then suddenly it's 'complicated'.",
     choices: [
       {
-        label: "I always stand by my word.",
+        label: "Real life is rarely black and white.",
         icon: "eye",
-        roast: "Easy to keep your word when it costs nothing. Watch how fast it bends when there's a price tag."
+        roast: "'Complicated' is how people dress up dropping their standards when it stops being convenient."
       },
       {
-        label: "People have to adapt when things change.",
+        label: "I stay loyal to what matters.",
         icon: "eye",
-        roast: "'Adapting'—cute word for dropping your standards the second they get inconvenient."
+        roast: "And 'what matters' conveniently shifts whenever your comfort is on the line."
       },
       {
-        label: "Yeah, my principles bend when my comfort is on the line.",
+        label: "Yeah, my loyalty bends when it costs me.",
         icon: "eye",
-        roast: "At least you're honest about having a price tag. Cheap loyalty isn't worth much."
+        roast: "Honest at last: your principles have a price tag, and you know it."
       },
       {
-        label: "You're judging me without proof.",
+        label: "You're oversimplifying everything.",
         icon: "eye",
-        roast: "Your instant defensiveness is all the proof anyone needs."
+        roast: "Making it sound 'complicated' doesn't make the double standard disappear."
       }
     ],
     answer: 2,
-    rightLine: "Principles that only survive when convenient aren't principles—they're decorations.",
-    wrongLine: "Preaching loyalty with one foot already out the door is a joke everyone sees through."
+    rightLine: "Principles that bend the moment they cost you anything aren't real convictions—they're convenience.",
+    wrongLine: "Wrapping self-interest in 'complexity' doesn't fool anyone watching."
   },
   {
     id: 9,
-    title: "TERRIFIED OF BEING PLAIN",
-    prompt: "Your real nightmare isn't failure—it's being plain, replaceable, and forgettable. So you turn up the edge and mystery trying to look rare.",
+    title: "AFRAID OF BEING FORGETTABLE",
+    prompt: "Deep down, your real fear isn't failing—it's being ordinary, ignored, and replaceable. So you crank up the attitude trying to look untouchable.",
     choices: [
       {
-        label: "I'm comfortable being myself.",
+        label: "I don't care about standing out.",
         icon: "eye",
-        roast: "If you were comfortable being yourself, you wouldn't try this hard to look mysterious and cold."
+        roast: "If you didn't care about standing out, you wouldn't work this hard to look mysterious and sharp."
       },
       {
-        label: "Not everyone is meant to blend in.",
+        label: "I'm just confident in who I am.",
         icon: "eye",
-        roast: "Forcing an 'edge' to stand out makes you look just like everyone else trying too hard to be unique."
+        roast: "Real confidence doesn't need this much armor or this much attitude to stay standing."
       },
       {
-        label: "Yeah, being average or replaceable terrifies me.",
+        label: "Yeah, being forgotten or average gets to me.",
         icon: "eye",
-        roast: "Trying so hard not to look average is the most average thing about you."
+        roast: "And trying this hard not to look average is the most average thing about you."
       },
       {
-        label: "You're projecting your own insecurities.",
+        label: "That's just your projection.",
         icon: "eye",
-        roast: "Screaming 'projection' every time a nerve gets tapped is getting predictable."
+        roast: "Calling 'projection' every time a nerve gets hit is getting boring."
       }
     ],
     answer: 2,
-    rightLine: "Staging a whole mystery act to escape feeling plain—and still getting read from line one.",
-    wrongLine: "Cosplaying depth doesn't create substance. Strip the attitude and there's nothing rare left."
+    rightLine: "Fearing being forgotten while trying way too hard to look untouchable—the irony writes itself.",
+    wrongLine: "Pumping up the attitude to hide the fear of being ordinary doesn't make you rare."
   },
   {
     id: 10,
-    title: "CURTAIN DOWN, NOTHING LEFT",
-    prompt: "Ten scenes of acting, excuses, and posturing—and every single cover got ripped right off. Look at what's left standing when the crowd isn't buying it.",
+    title: "NOTHING LEFT TO HIDE",
+    prompt: "Ten rounds of posturing, excuses, and smoke—and every single angle got read right through. Look at what's left when the act stops working.",
     choices: [
       {
-        label: "None of this changed how I see myself.",
+        label: "Nothing here changes who I am.",
         icon: "eye",
-        roast: "Of course it didn't—denial is the only thing keeping your ego from hitting the floor."
+        roast: "Of course it doesn't—denial is keeping your ego on life support."
       },
       {
-        label: "You just twisted every answer I gave.",
+        label: "You just spun every answer to fit your narrative.",
         icon: "eye",
-        roast: "Didn't have to twist a thing—you handed over every single rope yourself."
+        roast: "Didn't need to spin a thing—you gave me every single piece yourself."
       },
       {
-        label: "Yeah, I walked in wearing armor to hide how vulnerable I am.",
+        label: "Yeah, I put up a front to hide my vulnerabilities.",
         icon: "eye",
-        roast: "Dropped the armor at the finish line and still walked out completely exposed."
+        roast: "Dropped the front right at the finish line—and still walked out exposed."
       },
       {
-        label: "I'm done with this.",
+        label: "I'm done playing along.",
         icon: "eye",
-        roast: "Saying 'I'm done' doesn't un-read you. You walked in loud and got stripped bare."
+        roast: "Walking out doesn't erase getting read from top to bottom."
       }
     ],
     answer: 2,
-    rightLine: "You admitted the armor was fake the whole time—and even after confessing, you're walking out exposed.",
-    wrongLine: "Ten rounds of posturing just to end up completely exposed anyway. What a show."
+    rightLine: "Admitting the front was there to hide your vulnerabilities—even at the end, the cracks are wide open.",
+    wrongLine: "Ten rounds of dodging just to end up completely exposed anyway. Game over for the act."
   }
 ];
