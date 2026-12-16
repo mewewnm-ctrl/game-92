@@ -1,122 +1,122 @@
 const CHAPTERS = [
   {
     id: 1,
-    title: "YOU STILL PRETEND YOU'RE CALM",
-    prompt: "You walk in acting untouchable, yet your tone gives you away in three seconds. Who are you trying to fool with that rehearsed composure when everyone already sees the panic underneath?",
+    title: "DESPERATE TO LOOK UNBOTHERED",
+    prompt: "You walk in acting like nothing can touch you, yet every move screams for attention. The moment no one is hyping you up, the whole act starts itching. Who are you really trying to convince?",
     choices: [
       {
-        label: "I'm completely fine. You're reaching.",
+        label: "I don't care what people think of me.",
         icon: "eye",
-        roast: "'You're reaching'—classic line from someone whose voice is shaking just trying to sound normal. Nobody reaches to see a crack that wide."
+        roast: "People who genuinely don't care don't announce it like a shield. You care so much it practically leaks out of every defensive line you pick."
       },
       {
-        label: "I just don't waste energy reacting to noise.",
+        label: "I'm just calm by nature.",
         icon: "eye",
-        roast: "You're not saving energy—you're freezing because you have nothing real to say back. Calling the truth 'noise' is the easiest way to hide."
+        roast: "Calm people don't need to audition for calm. You're holding your breath hoping nobody notices how fast your guard slips."
       },
       {
-        label: "Honestly, it gets under my skin more than I admit.",
+        label: "Yeah, I hate feeling ignored or underestimated.",
         icon: "eye",
-        roast: "You admitted it gets under your skin, yet you're still trying to dress it up like a clean confession. You're way easier to rattle than you pretend."
+        roast: "Admitting it doesn't make you look tough—it just confirms how easily your ego starves the second the spotlight shifts."
       },
       {
-        label: "Say whatever. It doesn't change anything.",
+        label: "That's your projection, not me.",
         icon: "eye",
-        roast: "If it really didn't change anything, you wouldn't sound so defensive trying to brush it off. You care way more than you let on."
+        roast: "Calling it 'projection' is just a lazy dodge when someone nails the exact nerve you didn't want touched."
       }
     ],
     answer: 2,
-    rightLine: "Look at how fast the tough act drops when someone calls your bluff. Admitting it doesn't make you look brave—it just shows how easily you fold under pressure.",
-    wrongLine: "Saying 'you're reaching' doesn't erase how obvious you are. You rehearse calm lines in your head because the real you is already spiraling."
+    rightLine: "Look how fast the 'unbothered' mask cracks when your hunger for attention gets called out. Owning it doesn't make you untouchable—it just shows how thin your skin is.",
+    wrongLine: "Trying to act cool while getting rattled by a single line is embarrassing. Everyone sees the gap between how tough you sound and how shaky you actually are."
   },
   {
     id: 2,
-    title: "WEAKNESS ON DISPLAY",
-    prompt: "You hate when someone points out the exact pattern you repeat every single time. You call it 'standards' or 'boundaries', but deep down you know it's just avoidance.",
+    title: "BLAME EVERYWHERE EXCEPT THE MIRROR",
+    prompt: "Whenever things go sideways, you always have a neat little list of reasons why it wasn't your fault. Timing, mood, other people—anything except looking straight at your own choices.",
     choices: [
       {
-        label: "You don't know my motives at all.",
+        label: "Circumstances really were against me.",
         icon: "eye",
-        roast: "Funny how you say nobody knows your motives, yet you repeat the exact same move every single time. You're predictable even to yourself."
+        roast: "There is always a 'circumstance' waiting in your pocket whenever accountability shows up. Convenient how fate always blames you last."
       },
       {
-        label: "I handle things on my own terms.",
+        label: "I did what made sense at the time.",
         icon: "eye",
-        roast: "'On my own terms' is just the label you slap on running away before anyone gets close enough to see what you're hiding."
+        roast: "'Made sense at the time' is how people justify bad habits without ever learning a single lesson from them."
       },
       {
-        label: "Yeah, I avoid the exact things that expose me.",
+        label: "Yeah, I shift blame so I don't have to admit I messed up.",
         icon: "eye",
-        roast: "Even when you say 'yeah', you try to turn running away into a self-aware moment. Avoidance is still avoidance no matter how neatly you phrase it."
+        roast: "Finally said the quiet part out loud. Dodging blame feels easy in the moment, right up until it makes you look small and predictable."
       },
       {
-        label: "You're twisting a normal habit into a flaw.",
+        label: "You're oversimplifying what happened.",
         icon: "eye",
-        roast: "Nothing got twisted—you just hate hearing a normal habit called out for what it actually is: an escape hatch."
+        roast: "Nothing is over-simplified—you just complicate the story every time the simple truth makes you look bad."
       }
     ],
     answer: 2,
-    rightLine: "There it is—the truth you spent half your time dodging. Once you admit you're running from what exposes you, the whole 'in control' image looks pathetic.",
-    wrongLine: "'On my own terms' is just the excuse you use so nobody calls out that you're hiding. Everyone sees the pattern except the one pretending not to."
+    rightLine: "So you actually know you shift blame to protect your pride. Admitting it doesn't erase the pattern—it just proves how hard it is for you to swallow being wrong.",
+    wrongLine: "Blaming everything else while repeating the same mistake is a joke. You don't want solutions—you want applause for not taking responsibility."
   },
   {
     id: 3,
-    title: "CORNERED IN YOUR OWN WORDS",
-    prompt: "When people hold your own words and reactions up to you, suddenly the story changes. How many times are you going to rewrite what happened just to protect your ego?",
+    title: "EGO LOUDER THAN REALITY",
+    prompt: "You talk like you're ten steps ahead, yet the smallest pushback makes you scramble to rewrite your own stance. A big ego with zero backup is exhausting to watch.",
     choices: [
       {
-        label: "Context matters, and you're ignoring it.",
+        label: "I have every right to stand my ground.",
         icon: "eye",
-        roast: "No context saves a line that already exposed you. You bring up 'context' whenever the plain words make you look bad."
+        roast: "Standing your ground is one thing; clinging to a weak point just to avoid losing face is another. You're stubborn, not sharp."
       },
       {
-        label: "I meant something completely different.",
+        label: "I'm confident—there's nothing wrong with that.",
         icon: "eye",
-        roast: "Convenient how you 'meant something else' the exact second someone held the mirror up. That's not a misunderstanding—that's backpedaling."
+        roast: "Real confidence doesn't get defensive this fast. What you're calling confidence is just noise trying to drown out doubt."
       },
       {
-        label: "Fine, I twist things to save face.",
+        label: "Yeah, my ego gets in the way more than I want to admit.",
         icon: "eye",
-        roast: "Admitting you twist things to save face doesn't make you honest—it just confirms how fragile your ego is when caught."
+        roast: "Your ego runs the whole show and leaves you cleaning up the mess after. Even admitting it sounds like you're protecting it."
       },
       {
-        label: "You're reading way too much into it.",
+        label: "You're just trying to knock me down.",
         icon: "eye",
-        roast: "'Reading too much into it' is what people say when they don't like being understood too accurately. You got caught mid-spin."
+        roast: "Nobody needs to knock down a wall that's already hollow. You walked in puffed up and folded the moment pressure hit."
       }
     ],
     answer: 2,
-    rightLine: "Caught red-handed saving face. You don't care about the truth nearly as much as not looking small—and even now you still look small.",
-    wrongLine: "'You're reading too much into it' is the oldest deflection in the book. Every time you get cornered, you reach for a new excuse instead of owning the mess."
+    rightLine: "At least you finally admitted your ego runs you. Too bad knowing it still doesn't stop you from falling for the exact same trap.",
+    wrongLine: "Puffing your chest out every time someone challenges you only makes the cracks louder. You look way more insecure than you think."
   },
   {
     id: 4,
-    title: "NO WAY OUT OF THIS ONE",
-    prompt: "Strip away the attitude, the excuses, and the posture—what's actually left standing? Just a loud front trying to outrun how transparent you really are.",
+    title: "EXPOSED AT THE FINISH LINE",
+    prompt: "All the posturing, the excuses, and the fake detachment are on the floor right now. Strip away the performance—what's left when no one is buying the act?",
     choices: [
       {
-        label: "I don't owe you a version of myself you like.",
+        label: "I'm fine with who I am.",
         icon: "eye",
-        roast: "Nobody asked you to be likable—we just pointed out there's nothing solid behind all that attitude."
+        roast: "If you were actually fine with who you are, none of this would have hit half this hard. You're arguing with your own reflection."
       },
       {
-        label: "You're just pushing buttons to get a reaction.",
+        label: "This whole thing is just mind games.",
         icon: "eye",
-        roast: "And look how fast your button got pushed. You act like you're above it all, yet you react on cue every time."
+        roast: "Calling it 'mind games' is easier than admitting you walked right into your own contradictions without flinching."
       },
       {
-        label: "Yeah, most of the noise is just covering up insecurity.",
+        label: "Yeah, I hide behind a front when I feel exposed.",
         icon: "eye",
-        roast: "All that noise to cover up insecurity, and still nothing left to stand behind once the volume drops."
+        roast: "Funny how the front drops the second you're cornered. Hiding behind posture only works until someone calls your bluff."
       },
       {
-        label: "We're done here. Think what you want.",
+        label: "I'm done entertaining this.",
         icon: "eye",
-        roast: "Storming out with 'think what you want' doesn't erase what just happened. You walked in loud and folded the moment the mask slipped."
+        roast: "Walking out acting bored doesn't undo getting read like an open book. You came in loud and left completely exposed."
       }
     ],
     answer: 2,
-    rightLine: "Finally dropped the armor—and look what's behind it: all that loud posture was just noise trying to drown out insecurity.",
-    wrongLine: "Walking away acting unbothered while your pulse is racing is peak comedy. You came in trying to look sharp and walked straight into your own reflection."
+    rightLine: "You finally admitted you hide behind a front when exposed—and even now, you still sound like you're trying to cushion the blow.",
+    wrongLine: "Pretending you're above it all while your pulse spikes says everything. You came here to test the room and ended up exposing yourself."
   }
 ];
