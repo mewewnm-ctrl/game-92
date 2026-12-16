@@ -39,11 +39,37 @@ const nextChapterBtn = document.getElementById("nextChapterBtn");
 const studioPanel = document.getElementById("studioPanel");
 const chaptersEditor = document.getElementById("chaptersEditor");
 
-document.getElementById("startBoldIco").innerHTML = GAME_ICONS.blade;
-document.getElementById("startCuriousIco").innerHTML = GAME_ICONS.eye;
+function applyAvatarSrc(src) {
+  document.querySelectorAll(".shared-avatar").forEach((img) => {
+    img.src = src;
+    img.onerror = () => {
+      img.src = defaultBlackHairDataUrl();
+    };
+  });
+  if (charAvatar) {
+    charAvatar.src = src;
+    charAvatar.onerror = () => {
+      charAvatar.src = defaultBlackHairDataUrl();
+    };
+  }
+}
 
-charAvatar.src = defaultBlackHairDataUrl();
-charAvatar.onerror = () => { charAvatar.src = defaultBlackHairDataUrl(); };
+function safeAudio(fn) {
+  try {
+    if (typeof AudioSystem !== "undefined" && AudioSystem) {
+      fn(AudioSystem);
+    }
+  } catch (_) {}
+}
+
+if (document.getElementById("startBoldIco") && typeof GAME_ICONS !== "undefined") {
+  document.getElementById("startBoldIco").innerHTML = GAME_ICONS.blade;
+}
+if (document.getElementById("startCuriousIco") && typeof GAME_ICONS !== "undefined") {
+  document.getElementById("startCuriousIco").innerHTML = GAME_ICONS.eye;
+}
+
+applyAvatarSrc(defaultBlackHairDataUrl());
 
 (function loadRepoAssets() {
   const candidates = [
@@ -57,38 +83,56 @@ charAvatar.onerror = () => { charAvatar.src = defaultBlackHairDataUrl(); };
   ];
   for (const src of candidates) {
     const img = new Image();
-    img.onload = () => { charAvatar.src = src; };
+    img.onload = () => {
+      applyAvatarSrc(src);
+    };
     img.src = src;
   }
 
   ["./song.mp3", "./assets/ambient.mp3", "./ambient.mp3"].forEach((url) => {
     fetch(url, { method: "HEAD" })
-      .then((r) => { if (r.ok) AudioSystem.setCustomAudio("ambient", url); })
+      .then((r) => {
+        if (r.ok) safeAudio((a) => a.setCustomAudio("ambient", url));
+      })
       .catch(() => {});
   });
 
   ["./assets/wrath.mp3", "./wrath.mp3"].forEach((url) => {
     fetch(url, { method: "HEAD" })
-      .then((r) => { if (r.ok) AudioSystem.setCustomAudio("wrath", url); })
+      .then((r) => {
+        if (r.ok) safeAudio((a) => a.setCustomAudio("wrath", url));
+      })
       .catch(() => {});
   });
 })();
 
-chaptersEditor.value = JSON.stringify(GameState.chapters, null, 2);
+if (chaptersEditor && typeof GameState.chapters !== "undefined") {
+  chaptersEditor.value = JSON.stringify(GameState.chapters, null, 2);
+}
 
 function switchView(name) {
-  Object.keys(views).forEach((k) => views[k].classList.toggle("active", k === name));
+  Object.keys(views).forEach((k) => {
+    if (views[k]) {
+      views[k].classList.toggle("active", k === name);
+    }
+  });
+  window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
 function runBloodSmear(cb) {
-  bloodSmear.classList.remove("active-smear");
-  void bloodSmear.offsetWidth;
-  bloodSmear.classList.add("active-smear");
-  setTimeout(() => { if (typeof cb === "function") cb(); }, 420);
-  setTimeout(() => bloodSmear.classList.remove("active-smear"), 1600);
+  if (bloodSmear) {
+    bloodSmear.classList.remove("active-smear");
+    void bloodSmear.offsetWidth;
+    bloodSmear.classList.add("active-smear");
+    setTimeout(() => bloodSmear.classList.remove("active-smear"), 1200);
+  }
+  setTimeout(() => {
+    if (typeof cb === "function") cb();
+  }, 220);
 }
 
 function spawnYanderePinkHearts() {
+  if (!yandereHearts) return;
   const count = 20;
   for (let i = 0; i < count; i++) {
     const h = document.createElement("span");
@@ -109,29 +153,29 @@ function updateHud() {
   GameState.tension = Math.max(10, Math.min(100, GameState.tension));
   GameState.bpm = Math.max(68, Math.min(168, GameState.bpm));
 
-  tensionChip.textContent = `TENSION: ${GameState.tension}%`;
-  pulseChip.textContent = `PULSE: ${GameState.bpm} BPM`;
-  tensionPct.textContent = `${GameState.tension}%`;
-  tensionBar.style.width = `${GameState.tension}%`;
-  scoreTag.textContent = `SCORE: ${GameState.score}`;
+  if (tensionChip) tensionChip.textContent = `TENSION: ${GameState.tension}%`;
+  if (pulseChip) pulseChip.textContent = `PULSE: ${GameState.bpm} BPM`;
+  if (tensionPct) tensionPct.textContent = `${GameState.tension}%`;
+  if (tensionBar) tensionBar.style.width = `${GameState.tension}%`;
+  if (scoreTag) scoreTag.textContent = `SCORE: ${GameState.score}`;
 
   if (GameState.wrath) {
     document.body.classList.add("is-wrath");
-    tensionChip.classList.add("alert");
-    pulseChip.classList.add("alert");
-    tensionBar.classList.add("alert");
-    moodTag.textContent = "STATE: WRATH";
-    soundStateChip.textContent = GameState.audioOn ? "AUDIO: WRATH SHIFT" : "AUDIO: MUTED";
+    if (tensionChip) tensionChip.classList.add("alert");
+    if (pulseChip) pulseChip.classList.add("alert");
+    if (tensionBar) tensionBar.classList.add("alert");
+    if (moodTag) moodTag.textContent = "STATE: WRATH";
+    if (soundStateChip) soundStateChip.textContent = GameState.audioOn ? "AUDIO: WRATH SHIFT" : "AUDIO: MUTED";
   } else {
     document.body.classList.remove("is-wrath");
-    tensionChip.classList.remove("alert");
-    pulseChip.classList.remove("alert");
-    tensionBar.classList.remove("alert");
-    moodTag.textContent = "STATE: WATCHING";
-    soundStateChip.textContent = GameState.audioOn ? "AUDIO: MARIAM + PULSE" : "AUDIO: MUTED";
+    if (tensionChip) tensionChip.classList.remove("alert");
+    if (pulseChip) pulseChip.classList.remove("alert");
+    if (tensionBar) tensionBar.classList.remove("alert");
+    if (moodTag) moodTag.textContent = "STATE: WATCHING";
+    if (soundStateChip) soundStateChip.textContent = GameState.audioOn ? "AUDIO: MARIAM + PULSE" : "AUDIO: MUTED";
   }
 
-  if (GameState.audioOn) AudioSystem.sync();
+  if (GameState.audioOn) safeAudio((a) => a.sync());
 }
 
 function renderCurrentChapter() {
@@ -142,57 +186,73 @@ function renderCurrentChapter() {
   GameState.tension = Math.min(100, GameState.tension + 5);
   updateHud();
 
-  chapterIco.innerHTML = GAME_ICONS[ch.icon] || GAME_ICONS.eye;
-  chapterHeading.textContent = ch.chapter || `CHAPTER 0${GameState.index + 1}`;
-  chapterPrompt.textContent = ch.prompt;
-  choicesStack.innerHTML = "";
-  verdictBox.className = "verdict-box";
-  verdictBox.textContent = "Choose an option. Right answers bring sweet pink hearts; wrong answers trigger wrath.";
-  nextChapterBtn.style.display = "none";
+  const iconSvg = (typeof GAME_ICONS !== "undefined" && (GAME_ICONS[ch.icon] || GAME_ICONS.eye)) || "";
+  if (chapterIco) chapterIco.innerHTML = iconSvg;
+  if (chapterHeading) chapterHeading.textContent = ch.chapter || `CHAPTER 0${GameState.index + 1}`;
+  if (chapterPrompt) chapterPrompt.textContent = ch.prompt;
+  if (choicesStack) choicesStack.innerHTML = "";
+  if (verdictBox) {
+    verdictBox.className = "verdict-box";
+    verdictBox.textContent = "Choose an option. Right answers bring sweet pink hearts; wrong answers trigger wrath.";
+  }
+  if (nextChapterBtn) nextChapterBtn.style.display = "none";
 
   ch.options.forEach((opt, idx) => {
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = "choice-item";
-    btn.innerHTML = `<span class="ico">${GAME_ICONS[ch.icon] || GAME_ICONS.eye}</span><span>${opt}</span>`;
+    btn.innerHTML = `<span class="ico">${iconSvg}</span><span>${opt}</span>`;
     btn.addEventListener("click", () => selectAnswer(idx, btn));
-    choicesStack.appendChild(btn);
+    if (choicesStack) choicesStack.appendChild(btn);
   });
 }
 
 function selectAnswer(idx, btn) {
   const ch = GameState.chapters[GameState.index];
-  choicesStack.querySelectorAll("button").forEach((b) => { b.disabled = true; });
+  if (choicesStack) {
+    choicesStack.querySelectorAll("button").forEach((b) => { b.disabled = true; });
+  }
   btn.style.borderColor = "#d8d8d8";
 
   if (idx === ch.answer) {
     GameState.score += 1;
     GameState.tension = Math.min(100, GameState.tension + 8);
     GameState.bpm = Math.min(168, GameState.bpm + 8);
-    verdictBox.className = "verdict-box sweet";
-    verdictBox.textContent = ch.rightLine || "Sweet answer... pink hearts bloom around your choice.";
+    if (verdictBox) {
+      verdictBox.className = "verdict-box sweet";
+      verdictBox.textContent = ch.rightLine || "Sweet answer... pink hearts bloom around your choice.";
+    }
     spawnYanderePinkHearts();
   } else {
     GameState.wrath = true;
     GameState.tension = Math.min(100, GameState.tension + 24);
     GameState.bpm = Math.min(168, GameState.bpm + 26);
-    verdictBox.className = "verdict-box alert";
-    verdictBox.textContent = ch.wrongLine || "Wrong move. 92's wrath takes over.";
-    AudioSystem.sync();
+    if (verdictBox) {
+      verdictBox.className = "verdict-box alert";
+      verdictBox.textContent = ch.wrongLine || "Wrong move. 92's wrath takes over.";
+    }
+    safeAudio((a) => a.sync());
   }
 
   updateHud();
-  nextChapterBtn.style.display = "inline-flex";
-  nextChapterBtn.textContent = GameState.index + 1 >= GameState.chapters.length ? "SEE VERDICT" : "NEXT CHAPTER";
+  if (nextChapterBtn) {
+    nextChapterBtn.style.display = "inline-flex";
+    nextChapterBtn.textContent = GameState.index + 1 >= GameState.chapters.length ? "SEE VERDICT" : "NEXT CHAPTER";
+  }
 }
 
 function showEnd() {
   switchView("end");
-  document.getElementById("endTitle").textContent = GameState.wrath
-    ? "92 HEARD EVERY CRACK IN YOUR GUARD"
-    : "YOU SURVIVED THE CHAPTERS—FOR NOW";
-  document.getElementById("endSummary").textContent =
-    `Score: ${GameState.score}/${GameState.chapters.length} — Tension: ${GameState.tension}% — Pulse: ${GameState.bpm} BPM.`;
+  const endTitle = document.getElementById("endTitle");
+  const endSummary = document.getElementById("endSummary");
+  if (endTitle) {
+    endTitle.textContent = GameState.wrath
+      ? "92 HEARD EVERY CRACK IN YOUR GUARD"
+      : "YOU SURVIVED THE CHAPTERS—FOR NOW";
+  }
+  if (endSummary) {
+    endSummary.textContent = `Score: ${GameState.score}/${GameState.chapters.length} — Tension: ${GameState.tension}% — Pulse: ${GameState.bpm} BPM.`;
+  }
 }
 
 function resetRun(toEnter) {
@@ -204,7 +264,7 @@ function resetRun(toEnter) {
   const fearAfterBox = document.getElementById("fearAfterBox");
   if (fearAfterBox) fearAfterBox.remove();
   updateHud();
-  AudioSystem.sync();
+  safeAudio((a) => a.sync());
   if (toEnter) {
     switchView("enter");
   } else {
@@ -213,15 +273,20 @@ function resetRun(toEnter) {
   }
 }
 
-document.getElementById("enterTriggerBtn").addEventListener("click", () => {
-  if (GameState.audioOn) {
-    AudioSystem.unlock();
-    AudioSystem.sync();
-  }
-  runBloodSmear(() => {
-    switchView("fear");
+const enterBtn = document.getElementById("enterTriggerBtn");
+if (enterBtn) {
+  enterBtn.addEventListener("click", () => {
+    if (GameState.audioOn) {
+      safeAudio((a) => {
+        a.unlock();
+        a.sync();
+      });
+    }
+    runBloodSmear(() => {
+      switchView("fear");
+    });
   });
-});
+}
 
 document.querySelectorAll("[data-start]").forEach((btn) => {
   btn.addEventListener("click", () => {
@@ -235,107 +300,152 @@ document.querySelectorAll("[data-start]").forEach((btn) => {
     updateHud();
 
     const fearCard = document.querySelector("#fearView .card");
+    if (!fearCard) return;
+
     let afterBox = document.getElementById("fearAfterBox");
     if (!afterBox) {
       afterBox = document.createElement("div");
       afterBox.id = "fearAfterBox";
-      afterBox.style.marginTop = "18px";
-      afterBox.style.padding = "14px 16px";
-      afterBox.style.border = "1px solid var(--border-hi)";
-      afterBox.style.background = "var(--bg)";
+      afterBox.style.marginTop = "16px";
+      afterBox.style.padding = "14px";
+      afterBox.style.borderRadius = "16px";
+      afterBox.style.border = "1px solid rgba(255,255,255,0.16)";
+      afterBox.style.background = "rgba(0,0,0,0.35)";
       afterBox.style.display = "flex";
-      afterBox.style.flexWrap = "wrap";
+      afterBox.style.flexDirection = "column";
       afterBox.style.alignItems = "center";
-      afterBox.style.justifyContent = "space-between";
-      afterBox.style.gap = "12px";
+      afterBox.style.gap = "10px";
+      afterBox.style.textAlign = "center";
       fearCard.appendChild(afterBox);
     }
 
     if (isRight) {
       spawnYanderePinkHearts();
-      afterBox.style.borderColor = "rgba(255, 126, 182, 0.55)";
-      afterBox.style.color = "#ffb3d4";
+      afterBox.style.borderColor = "rgba(255, 133, 188, 0.55)";
+      afterBox.style.color = "#ffc2de";
       afterBox.innerHTML = `
         <span>Sweet answer... pink hearts bloomed around your choice. Ready to enter the game?</span>
         <button class="action-btn primary" id="enterGameNowBtn" type="button">OPEN GAME</button>
       `;
     } else {
-      afterBox.style.borderColor = "#6b1b1b";
-      afterBox.style.color = "#d68a8a";
+      afterBox.style.borderColor = "rgba(255, 92, 92, 0.55)";
+      afterBox.style.color = "#ffb8b8";
       afterBox.innerHTML = `
         <span>Not convincing enough. 92's wrath stirred—step into the game anyway.</span>
         <button class="action-btn primary" id="enterGameNowBtn" type="button">OPEN GAME</button>
       `;
     }
 
-    document.getElementById("enterGameNowBtn").addEventListener("click", () => {
-      runBloodSmear(() => {
-        switchView("play");
-        updateHud();
-        renderCurrentChapter();
+    const openBtn = document.getElementById("enterGameNowBtn");
+    if (openBtn) {
+      openBtn.addEventListener("click", () => {
+        runBloodSmear(() => {
+          switchView("play");
+          updateHud();
+          renderCurrentChapter();
+        });
       });
-    });
+    }
   });
 });
 
-nextChapterBtn.addEventListener("click", () => {
-  if (GameState.index + 1 < GameState.chapters.length) {
-    GameState.index += 1;
-    renderCurrentChapter();
-  } else {
-    showEnd();
-  }
-});
+if (nextChapterBtn) {
+  nextChapterBtn.addEventListener("click", () => {
+    if (GameState.index + 1 < GameState.chapters.length) {
+      GameState.index += 1;
+      renderCurrentChapter();
+    } else {
+      showEnd();
+    }
+  });
+}
 
-document.getElementById("restartChapterBtn").addEventListener("click", () => resetRun(false));
-document.getElementById("replayAllBtn").addEventListener("click", () => resetRun(true));
+const restartBtn = document.getElementById("restartChapterBtn");
+if (restartBtn) restartBtn.addEventListener("click", () => resetRun(false));
 
-document.getElementById("soundToggleBtn").addEventListener("click", function () {
-  GameState.audioOn = !GameState.audioOn;
-  this.textContent = GameState.audioOn ? "AUDIO: ON" : "AUDIO: OFF";
-  AudioSystem.sync();
-  updateHud();
-});
+const replayBtn = document.getElementById("replayAllBtn");
+if (replayBtn) replayBtn.addEventListener("click", () => resetRun(true));
 
-document.getElementById("studioToggleBtn").addEventListener("click", () => studioPanel.classList.toggle("open"));
-document.getElementById("openStudioEndBtn").addEventListener("click", () => studioPanel.classList.add("open"));
-document.getElementById("closeStudioBtn").addEventListener("click", () => studioPanel.classList.remove("open"));
+const soundBtn = document.getElementById("soundToggleBtn");
+if (soundBtn) {
+  soundBtn.addEventListener("click", function () {
+    GameState.audioOn = !GameState.audioOn;
+    this.textContent = GameState.audioOn ? "AUDIO: ON" : "AUDIO: OFF";
+    safeAudio((a) => a.sync());
+    updateHud();
+  });
+}
 
-document.getElementById("avatarInput").addEventListener("change", (e) => {
-  const f = e.target.files && e.target.files[0];
-  if (f) charAvatar.src = URL.createObjectURL(f);
-});
+const studioToggleBtn = document.getElementById("studioToggleBtn");
+if (studioToggleBtn && studioPanel) {
+  studioToggleBtn.addEventListener("click", () => studioPanel.classList.toggle("open"));
+}
 
-document.getElementById("ambientInput").addEventListener("change", (e) => {
-  const f = e.target.files && e.target.files[0];
-  if (f) {
-    AudioSystem.setCustomAudio("ambient", URL.createObjectURL(f));
-    AudioSystem.sync();
-  }
-});
+const openStudioEndBtn = document.getElementById("openStudioEndBtn");
+if (openStudioEndBtn && studioPanel) {
+  openStudioEndBtn.addEventListener("click", () => studioPanel.classList.add("open"));
+}
 
-document.getElementById("wrathInput").addEventListener("change", (e) => {
-  const f = e.target.files && e.target.files[0];
-  if (f) {
-    AudioSystem.setCustomAudio("wrath", URL.createObjectURL(f));
-    AudioSystem.sync();
-  }
-});
+const closeStudioBtn = document.getElementById("closeStudioBtn");
+if (closeStudioBtn && studioPanel) {
+  closeStudioBtn.addEventListener("click", () => studioPanel.classList.remove("open"));
+}
 
-document.getElementById("bioInput").addEventListener("input", (e) => {
-  document.getElementById("bioLine").textContent = e.target.value;
-});
+const avatarInput = document.getElementById("avatarInput");
+if (avatarInput) {
+  avatarInput.addEventListener("change", (e) => {
+    const f = e.target.files && e.target.files[0];
+    if (f) applyAvatarSrc(URL.createObjectURL(f));
+  });
+}
 
-document.getElementById("saveStudioBtn").addEventListener("click", () => {
-  try {
-    const parsed = JSON.parse(chaptersEditor.value);
-    if (!Array.isArray(parsed) || !parsed.length) return alert("Enter valid chapters.");
-    GameState.chapters = parsed;
-    studioPanel.classList.remove("open");
-    resetRun(false);
-  } catch (err) {
-    alert("Invalid JSON: " + err.message);
-  }
-});
+const ambientInput = document.getElementById("ambientInput");
+if (ambientInput) {
+  ambientInput.addEventListener("change", (e) => {
+    const f = e.target.files && e.target.files[0];
+    if (f) {
+      safeAudio((a) => {
+        a.setCustomAudio("ambient", URL.createObjectURL(f));
+        a.sync();
+      });
+    }
+  });
+}
+
+const wrathInput = document.getElementById("wrathInput");
+if (wrathInput) {
+  wrathInput.addEventListener("change", (e) => {
+    const f = e.target.files && e.target.files[0];
+    if (f) {
+      safeAudio((a) => {
+        a.setCustomAudio("wrath", URL.createObjectURL(f));
+        a.sync();
+      });
+    }
+  });
+}
+
+const bioInput = document.getElementById("bioInput");
+if (bioInput) {
+  bioInput.addEventListener("input", (e) => {
+    const bioLine = document.getElementById("bioLine");
+    if (bioLine) bioLine.textContent = e.target.value;
+  });
+}
+
+const saveStudioBtn = document.getElementById("saveStudioBtn");
+if (saveStudioBtn && chaptersEditor) {
+  saveStudioBtn.addEventListener("click", () => {
+    try {
+      const parsed = JSON.parse(chaptersEditor.value);
+      if (!Array.isArray(parsed) || !parsed.length) return alert("Enter valid chapters.");
+      GameState.chapters = parsed;
+      if (studioPanel) studioPanel.classList.remove("open");
+      resetRun(false);
+    } catch (err) {
+      alert("Invalid JSON: " + err.message);
+    }
+  });
+}
 
 updateHud();
