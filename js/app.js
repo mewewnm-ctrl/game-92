@@ -46,7 +46,15 @@ charAvatar.src = defaultBlackHairDataUrl();
 charAvatar.onerror = () => { charAvatar.src = defaultBlackHairDataUrl(); };
 
 (function loadRepoAssets() {
-  const candidates = ["./assets:avatar.JPG", "./assets:avatar.png.JPG", "./assets/avatar.png", "./assets/avatar.jpg", "./assets/avatar.webp", "./avatar.png", "./avatar.jpg"];
+  const candidates = [
+    "./assets:avatar.JPG",
+    "./assets:avatar.png.JPG",
+    "./assets/avatar.png",
+    "./assets/avatar.jpg",
+    "./assets/avatar.webp",
+    "./avatar.png",
+    "./avatar.jpg"
+  ];
   for (const src of candidates) {
     const img = new Image();
     img.onload = () => { charAvatar.src = src; };
