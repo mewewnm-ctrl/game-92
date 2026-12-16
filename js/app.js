@@ -5,9 +5,9 @@ const DEFAULT_CHAPTERS = [
     prompt: "Your hands shake every time someone looks slightly too long, yet you walk in acting like you're untouchable. Why bother putting on a mask that already has cracks all over it?",
     choices: [
       { label: "I don't shake—you're just imagining things.", icon: "eye" },
-      { label: "I stay quiet so I don't give you anything.", icon: "moon" },
-      { label: "Maybe I am a little on edge...", icon: "ear" },
-      { label: "Say whatever you want, I don't care.", icon: "voice" }
+      { label: "I stay quiet so I don't give you anything.", icon: "eye" },
+      { label: "Maybe I am a little on edge...", icon: "eye" },
+      { label: "Say whatever you want, I don't care.", icon: "eye" }
     ],
     answer: 2,
     rightLine: "Look at you finally cracking for half a second—adorable how fragile you are the moment nobody claps for you.",
@@ -18,10 +18,10 @@ const DEFAULT_CHAPTERS = [
     title: "WEAKNESS ON DISPLAY",
     prompt: "Every hesitation you try to bury comes right back up the second someone presses a sore spot. Do you actually think you're hard to read?",
     choices: [
-      { label: "You don't know anything about me.", icon: "lock" },
-      { label: "I'm stronger than you think.", icon: "hand" },
-      { label: "Yeah, I hate when people hit where it hurts.", icon: "heart" },
-      { label: "Stop acting like you've figured me out.", icon: "question" }
+      { label: "You don't know anything about me.", icon: "eye" },
+      { label: "I'm stronger than you think.", icon: "eye" },
+      { label: "Yeah, I hate when people hit where it hurts.", icon: "eye" },
+      { label: "Stop acting like you've figured me out.", icon: "eye" }
     ],
     answer: 2,
     rightLine: "Bingo. Hit the sore spot once and your whole tough act falls apart like cheap paper.",
@@ -32,10 +32,10 @@ const DEFAULT_CHAPTERS = [
     title: "CORNERED IN YOUR OWN WORDS",
     prompt: "You talk big until someone corners you with your own contradictions. When the excuse runs out, what's left of you?",
     choices: [
-      { label: "I didn't contradict anything.", icon: "chat" },
-      { label: "I was just testing what you'd say.", icon: "spark" },
-      { label: "Fine, I backed myself into a corner.", icon: "foot" },
-      { label: "This doesn't prove anything.", icon: "trash" }
+      { label: "I didn't contradict anything.", icon: "eye" },
+      { label: "I was just testing what you'd say.", icon: "eye" },
+      { label: "Fine, I backed myself into a corner.", icon: "eye" },
+      { label: "This doesn't prove anything.", icon: "eye" }
     ],
     answer: 2,
     rightLine: "Cornered and folded—took you long enough to admit you walked straight into the trap yourself.",
@@ -46,10 +46,10 @@ const DEFAULT_CHAPTERS = [
     title: "NO WAY OUT OF THIS ONE",
     prompt: "You came all this way thinking you'd look smart, and now you're completely exposed. Ready to own how loud your ego is compared to how little is behind it?",
     choices: [
-      { label: "I didn't come here to prove anything.", icon: "drop" },
+      { label: "I didn't come here to prove anything.", icon: "eye" },
       { label: "You're just trying to get under my skin.", icon: "eye" },
-      { label: "Yeah, my ego got ahead of me.", icon: "heart" },
-      { label: "Whatever. I'm done with this.", icon: "foot" }
+      { label: "Yeah, my ego got ahead of me.", icon: "eye" },
+      { label: "Whatever. I'm done with this.", icon: "eye" }
     ],
     answer: 2,
     rightLine: "Big ego, zero cover—at least for one second you stopped embarrassing yourself with denial.",
@@ -93,23 +93,10 @@ function safeVerdict(fn, fallback) {
   return fallback;
 }
 
-function getIconSvg(name) {
-  const map = {
-    ear: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M6 8.5a6 6 0 1 1 10.3 4.2c-1.1 1.1-2.3 2.1-2.3 3.8v1"/><circle cx="12" cy="19.5" r="1"/></svg>',
-    moon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg>',
-    voice: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 3v18M8 7v10M16 7v10M4 10v4M20 10v4"/></svg>',
-    eye: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7Z"/><circle cx="12" cy="12" r="3"/></svg>',
-    hand: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M18 11V6a2 2 0 0 0-4 0v5M14 10V4a2 2 0 0 0-4 0v7M10 11V6a2 2 0 0 0-4 0v8l-1.6-1.6a1.8 1.8 0 0 0-2.5 2.5L7 20a6 6 0 0 0 5 2h3a6 6 0 0 0 6-6v-5a2 2 0 0 0-3 0Z"/></svg>',
-    drop: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 2.7S5.5 10.2 5.5 15a6.5 6.5 0 0 0 13 0c0-4.8-6.5-12.3-6.5-12.3Z"/></svg>',
-    trash: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg>',
-    lock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>',
-    chat: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>',
-    spark: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 2l2.4 7.2L22 12l-7.6 2.8L12 22l-2.4-7.2L2 12l7.6-2.8L12 2Z"/></svg>',
-    foot: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M14 4c2.5 0 4 2 4 5 0 2.5-1.5 4.5-3 6v4H9v-3c-1.5-1.5-2-3.5-2-6 0-3 2-6 5-6h2Z"/></svg>',
-    heart: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8Z"/></svg>',
-    question: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 0 1 4.8 1c0 1.8-2.3 2.3-2.3 4"/><circle cx="12" cy="17.5" r="0.8"/></svg>'
-  };
-  return map[name] || map.eye;
+const EYE_ICON_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7Z"/><circle cx="12" cy="12" r="3"/></svg>';
+
+function getIconSvg() {
+  return EYE_ICON_SVG;
 }
 
 function showView(viewId) {
@@ -200,7 +187,7 @@ function renderScene() {
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "choice-item";
-      btn.innerHTML = `<span class="ico">${getIconSvg(choice.icon)}</span><span>${choice.label}</span>`;
+      btn.innerHTML = `<span class="ico">${getIconSvg()}</span><span>${choice.label}</span>`;
       btn.addEventListener("click", () => selectAnswer(idx, btn));
       choicesList.appendChild(btn);
     });
@@ -328,16 +315,11 @@ function resetChapterState() {
 
 function resolveAvatarSource() {
   const candidates = [
+    "assets:avatar.JPG",
+    "./assets:avatar.JPG",
     "assets/avatar.JPG",
     "assets/avatar.jpg",
-    "assets/avatar.jpeg",
-    "assets/avatar.JPEG",
     "assets/avatar.png",
-    "assets/avatar.PNG",
-    "assets/avatar.webp",
-    "assets/92.jpg",
-    "assets/92.JPG",
-    "assets/92.png",
     "./avatar.JPG",
     "./avatar.jpg",
     "./avatar.png"
