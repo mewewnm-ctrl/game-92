@@ -109,6 +109,12 @@ const AudioSystem = (() => {
       osc.frequency.exponentialRampToValueAtTime(115, now + 0.18);
       gain.gain.setValueAtTime(0.1, now);
       gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.2);
+    } else if (type === "whisper") {
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(92, now);
+      osc.frequency.exponentialRampToValueAtTime(52, now + 0.22);
+      gain.gain.setValueAtTime(0.055, now);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.24);
     } else {
       osc.type = "sine";
       osc.frequency.setValueAtTime(190, now);
