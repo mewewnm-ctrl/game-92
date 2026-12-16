@@ -1,35 +1,48 @@
+const STUDIO_STORAGE_KEY = "game92_studio_config_v1";
+
 const DEFAULT_CHAPTERS = [
   {
     id: 1,
-    title: "PERFORMING DETACHMENT FOR AN AUDIENCE",
-    prompt: "You walked in acting like nothing here can touch you, yet you checked the room the second you arrived. People who are actually unbothered don't rehearse how indifferent they look. Who are you performing for?",
+    title: "BIG EGO, FRAGILE NERVES",
+    prompt: "You act so composed and untouchable on the surface, yet one sharp remark and your whole posture tightens. Why do you try so hard to look unbothered when it's obvious you're keeping score?",
     choices: [
       {
-        label: "I genuinely don't care what anyone here thinks.",
+        label: "Nothing gets under my skin that easily.",
         icon: "eye",
-        roast: "Nobody who actually doesn't care announces it like a badge. You're starving for validation and calling it independence."
+        roast: "Funny how 'nothing gets under my skin' is always said by someone whose jaw just locked up. You feel every single jab."
       },
       {
-        label: "I'm just naturally reserved.",
+        label: "I just don't waste energy reacting.",
         icon: "eye",
-        roast: "Reserved people don't stiffen up the second they're observed. You're holding your breath hoping no one notices how easily you crack."
+        roast: "You don't 'save energy'—you freeze because you don't want anyone to see how rattled you actually got."
       },
       {
-        label: "Yeah, I hate feeling overlooked or ordinary.",
+        label: "Yeah, it stings more than I let on.",
         icon: "eye",
-        roast: "There it is: being treated like everyone else eats you alive. You dress up hunger for attention as 'standards' and still look desperate."
+        roast: "Finally dropped the tough act. It stings—and you hate that anyone can tell."
       },
       {
-        label: "You're making things up to get a reaction.",
+        label: "You're just trying to get a rise out of me.",
         icon: "eye",
-        roast: "And it worked in three seconds. You claim to be untouchable, yet one accurate sentence already has you defensive."
+        roast: "And look at the rise I got. Easier than expected."
       }
     ],
     answer: 2,
-    rightLine: "Look how cheap that pride sounds out loud: you want eyes on you while pretending you're above everyone in the room.",
-    wrongLine: "Trying to look cold while flinching at the first accurate observation is embarrassing. Your posture is louder than your spine."
+    rightLine: "Look how quick that 'unbothered' crown slips once you admit it actually got to you.",
+    wrongLine: "Pretending you don't feel the sting while clearly fuming is pathetic. Your poker face is a joke."
   }
 ];
+
+function cloneChapters(list) {
+  return JSON.parse(JSON.stringify(list));
+}
+
+function getBaseChapters() {
+  if (typeof CHAPTERS !== "undefined" && Array.isArray(CHAPTERS) && CHAPTERS.length > 0) {
+    return cloneChapters(CHAPTERS);
+  }
+  return cloneChapters(DEFAULT_CHAPTERS);
+}
 
 const GameState = {
   index: 0,
@@ -37,23 +50,35 @@ const GameState = {
   tension: 25,
   bpm: 78,
   wrath: false,
-  audioOn: true,
   answered: false,
-  chapters: []
+  chapters: getBaseChapters(),
+  audioOverride: {
+    ambient: "",
+    wrath: ""
+  }
 };
-
-function safeAudio(fn) {
-  try {
-    if (typeof AudioSystem !== "undefined" && AudioSystem) {
-      fn(AudioSystem);
-    }
-  } catch (_) {}
-}
 
 function safeAtmosphere(fn) {
   try {
     if (typeof AtmosphereSystem !== "undefined" && AtmosphereSystem) {
       fn(AtmosphereSystem);
+    }
+  } catch (_) {}
+}
+
+function safeVerdict(fn, fallback) {
+  try {
+    if (typeof VerdictSystem !== "undefined" && VerdictSystem) {
+      return fn(VerdictSystem);
+    }
+  } catch (_) {}
+  return fallback;
+}
+
+function safeAudio(fn) {
+  try {
+    if (typeof AudioSystem !== "undefined" && AudioSystem) {
+      fn(AudioSystem);
     }
   } catch (_) {}
 }
@@ -75,6 +100,15 @@ function safeMirror(fn, fallback) {
   return fallback;
 }
 
+function safeExpression(fn, fallback) {
+  try {
+    if (typeof ExpressionEngine !== "undefined" && ExpressionEngine) {
+      return fn(ExpressionEngine);
+    }
+  } catch (_) {}
+  return fallback;
+}
+
 function safeTranslate(fn, fallback) {
   try {
     if (typeof TranslationSystem !== "undefined" && TranslationSystem) {
@@ -84,324 +118,307 @@ function safeTranslate(fn, fallback) {
   return fallback;
 }
 
-function safeVerdict(fn, fallback) {
-  try {
-    if (typeof VerdictSystem !== "undefined" && VerdictSystem) {
-      return fn(VerdictSystem);
-    }
-  } catch (_) {}
-  return fallback;
+function resolveAvatarSource() {
+  const candidates = ["assets:avatar.JPG", "assets/avatar.JPG", "./avatar.JPG", "./assets:avatar.JPG"];
+  const imgs = Array.from(document.querySelectorAll("img[id$='AvatarImg']"));
+  if (!imgs.length) return;
+
+  const probe = new Image();
+  let idx = 0;
+
+  function tryNext() {
+    if (idx >= candidates.length) return;
+    const src = candidates[idx++];
+    probe.onload = () => {
+      imgs.forEach((img) => {
+        if (!img.getAttribute("src") || img.dataset.fb === "1") {
+          img.src = src;
+        }
+      });
+    };
+    probe.onerror = tryNext;
+    probe.src = src;
+  }
+
+  tryNext();
 }
 
-const EYE_ICON_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7Z"/><circle cx="12" cy="12" r="3"/></svg>';
+function getIconSvg(iconName) {
+  if (iconName === "heart") {
+    return '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>';
+  }
+  if (iconName === "bolt") {
+    return '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M13 2L3 14h7l-1 8 10-12h-7l1-8z"/></svg>';
+  }
+  if (iconName === "skull") {
+    return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="10" r="7"/><path d="M9 17v4h6v-4"/><circle cx="9.5" cy="10" r="1.2" fill="currentColor"/><circle cx="14.5" cy="10" r="1.2" fill="currentColor"/></svg>';
+  }
+  return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/><circle cx="12" cy="12" r="3"/></svg>';
+}
 
-function getIconSvg() {
-  return EYE_ICON_SVG;
+function applyLocalizedStaticUI() {
+  const langBtn = document.getElementById("langToggleBtn");
+  if (langBtn) langBtn.textContent = safeTranslate((t) => t.t("langBtn"), "العربية");
+
+  const enterSub = document.querySelector(".enter-sub");
+  if (enterSub) enterSub.textContent = safeTranslate((t) => t.t("enterSub"), "WELCOME, STRANGER... ALREADY PLAYING TO LOSE?");
+
+  const enterHint = document.querySelector(".enter-hint");
+  if (enterHint) enterHint.textContent = safeTranslate((t) => t.t("enterHint"), "Tap ENTER if you think you can handle it");
+
+  const startLead = document.querySelector("#view-start .lead");
+  if (startLead) startLead.textContent = safeTranslate((t) => t.t("startLead"), "Ten questions stand between you and the end of this chapter. Every answer leaves a trace.");
+
+  const beginBtnLabel = document.querySelector("#beginChapterBtn span:last-child");
+  if (beginBtnLabel) beginBtnLabel.textContent = safeTranslate((t) => t.t("beginChapter"), "Begin Chapter");
+
+  const nextBtn = document.getElementById("nextBtn");
+  if (nextBtn) nextBtn.textContent = safeTranslate((t) => t.t("nextBtn"), "CONTINUE");
+
+  const restartBtn = document.getElementById("restartBtn");
+  if (restartBtn) restartBtn.textContent = safeTranslate((t) => t.t("restartBtn"), "RESTART");
+
+  const playAgainBtn = document.getElementById("playAgainBtn");
+  if (playAgainBtn) playAgainBtn.textContent = safeTranslate((t) => t.t("playAgainBtn"), "PLAY CHAPTERS AGAIN");
+
+  const backEnterBtn = document.getElementById("backEnterBtn");
+  if (backEnterBtn) backEnterBtn.textContent = safeTranslate((t) => t.t("backEnterBtn"), "BACK TO ENTER");
+
+  const openStudioEndBtn = document.getElementById("openStudioEndBtn");
+  if (openStudioEndBtn) openStudioEndBtn.textContent = safeTranslate((t) => t.t("openStudioEndBtn"), "EDIT IN STUDIO");
+
+  const endTitle = document.getElementById("endTitle");
+  if (endTitle) endTitle.textContent = safeTranslate((t) => t.t("endTitle"), "92 HEARD EVERY CRACK IN YOUR GUARD");
+
+  const expulsionLabel = document.querySelector(".expulsion-meter .meter-head span:first-child");
+  if (expulsionLabel) expulsionLabel.textContent = safeTranslate((t) => t.t("expulsionLabel"), "EXPULSION INDEX");
+
+  const sessionClosed = document.querySelector("#view-end .eyebrow");
+  if (sessionClosed) sessionClosed.textContent = safeTranslate((t) => t.t("sessionClosed"), "92 // SESSION CLOSED");
 }
 
 function showView(viewId) {
   document.querySelectorAll(".view").forEach((el) => {
     el.classList.remove("active");
-    el.style.display = "";
   });
   const target = document.getElementById(viewId);
   if (target) {
     target.classList.add("active");
-    target.style.display = "block";
   }
 }
 
 function renderHUD() {
   const tensionChip = document.getElementById("tensionChip");
   const pulseChip = document.getElementById("pulseChip");
-  const audioStateChip = document.getElementById("audioStateChip");
-  const audioToggleBtn = document.getElementById("audioToggleBtn");
-  const langToggleBtn = document.getElementById("langToggleBtn");
-  const startTensionLabel = document.getElementById("startTensionLabel");
   const tensionBar = document.getElementById("tensionBar");
+  const startTensionLabel = document.getElementById("startTensionLabel");
   const footerMode = document.getElementById("footerMode");
   const footerScore = document.getElementById("footerScore");
 
-  const enterSub = document.querySelector(".enter-sub");
-  const enterHint = document.querySelector(".enter-hint");
-  const startLead = document.querySelector("#view-start .lead");
-  const beginChapterBtn = document.getElementById("beginChapterBtn");
-  const nextBtn = document.getElementById("nextBtn");
-  const restartBtn = document.getElementById("restartBtn");
-  const playAgainBtn = document.getElementById("playAgainBtn");
-  const backEnterBtn = document.getElementById("backEnterBtn");
-  const openStudioEndBtn = document.getElementById("openStudioEndBtn");
-  const endTitle = document.getElementById("endTitle");
-  const expulsionLabel = document.querySelector(".expulsion-meter .meter-head span:first-child");
-  const sessionClosed = document.querySelector("#view-end .eyebrow");
+  if (tensionChip) tensionChip.textContent = `TENSION: ${GameState.tension}%`;
+  if (pulseChip) pulseChip.textContent = `PULSE: ${GameState.bpm} BPM`;
+  if (tensionBar) tensionBar.style.width = `${GameState.tension}%`;
+  if (startTensionLabel) startTensionLabel.textContent = `${GameState.tension}%`;
 
-  if (tensionChip) {
-    tensionChip.textContent = `TENSION: ${GameState.tension}%`;
-    tensionChip.classList.toggle("alert", GameState.tension >= 55 || GameState.wrath);
-  }
-  if (pulseChip) {
-    pulseChip.textContent = `PULSE: ${GameState.bpm} BPM`;
-    pulseChip.classList.toggle("alert", GameState.bpm >= 115 || GameState.wrath);
-  }
-  if (audioStateChip) {
-    audioStateChip.textContent = GameState.wrath ? "AUDIO: WRATH" : "AUDIO: AMBIENT";
-    audioStateChip.classList.toggle("alert", GameState.wrath);
-  }
-  if (audioToggleBtn) {
-    audioToggleBtn.textContent = GameState.audioOn ? "AUDIO: ON" : "AUDIO: OFF";
-  }
-  if (langToggleBtn) {
-    langToggleBtn.textContent = safeTranslate((tr) => tr.t("langBtn"), "العربية");
-  }
-  if (startTensionLabel) {
-    startTensionLabel.textContent = `${GameState.tension}%`;
-  }
-  if (tensionBar) {
-    tensionBar.style.width = `${GameState.tension}%`;
-    tensionBar.classList.toggle("alert", GameState.tension >= 55 || GameState.wrath);
-  }
-  if (footerMode) {
-    footerMode.textContent = GameState.wrath
-      ? safeTranslate((tr) => tr.t("modeWrath"), "MODE: WRATH")
-      : safeTranslate((tr) => tr.t("modeCalm"), "MODE: CALM");
-  }
-  if (footerScore) {
-    footerScore.textContent = `SCORE: ${GameState.score}`;
-  }
+  const modeText = GameState.wrath
+    ? safeTranslate((t) => t.t("modeWrath"), "MODE: WRATH")
+    : safeTranslate((t) => t.t("modeCalm"), "MODE: CALM");
 
-  if (enterSub) {
-    enterSub.textContent = safeTranslate((tr) => tr.t("enterSub"), enterSub.textContent);
-  }
-  if (enterHint) {
-    enterHint.textContent = safeTranslate((tr) => tr.t("enterHint"), enterHint.textContent);
-  }
-  if (startLead) {
-    startLead.textContent = safeTranslate((tr) => tr.t("startLead"), startLead.textContent);
-  }
-  if (beginChapterBtn) {
-    const labelSpan = beginChapterBtn.querySelector("span:last-child");
-    if (labelSpan) {
-      labelSpan.textContent = safeTranslate((tr) => tr.t("beginChapter"), labelSpan.textContent);
+  if (footerMode) footerMode.textContent = modeText;
+  if (footerScore) footerScore.textContent = `SCORE: ${GameState.score}`;
+
+  safeAudio((a) => {
+    if (typeof a.sync === "function") {
+      a.sync({
+        tension: GameState.tension,
+        wrath: GameState.wrath
+      });
     }
-  }
-  if (nextBtn) {
-    nextBtn.textContent = safeTranslate((tr) => tr.t("nextBtn"), nextBtn.textContent);
-  }
-  if (restartBtn) {
-    restartBtn.textContent = safeTranslate((tr) => tr.t("restartBtn"), restartBtn.textContent);
-  }
-  if (playAgainBtn) {
-    playAgainBtn.textContent = safeTranslate((tr) => tr.t("playAgainBtn"), playAgainBtn.textContent);
-  }
-  if (backEnterBtn) {
-    backEnterBtn.textContent = safeTranslate((tr) => tr.t("backEnterBtn"), backEnterBtn.textContent);
-  }
-  if (openStudioEndBtn) {
-    openStudioEndBtn.textContent = safeTranslate((tr) => tr.t("openStudioEndBtn"), openStudioEndBtn.textContent);
-  }
-  if (endTitle) {
-    endTitle.textContent = safeTranslate((tr) => tr.t("endTitle"), endTitle.textContent);
-  }
-  if (expulsionLabel) {
-    expulsionLabel.textContent = safeTranslate((tr) => tr.t("expulsionLabel"), expulsionLabel.textContent);
-  }
-  if (sessionClosed) {
-    sessionClosed.textContent = safeTranslate((tr) => tr.t("sessionClosed"), sessionClosed.textContent);
-  }
+  });
 
-  safeDread((d) => d.syncState && d.syncState(GameState));
+  safeDread((d) => {
+    if (typeof d.sync === "function") {
+      d.sync({
+        tension: GameState.tension,
+        bpm: GameState.bpm,
+        wrath: GameState.wrath
+      });
+    }
+  });
 }
 
 function renderScene() {
   const chapters = GameState.chapters;
-  const rawCh = chapters[GameState.index];
-  if (!rawCh) {
+  if (!chapters.length) return;
+
+  if (GameState.index >= chapters.length) {
     showEndScreen();
     return;
   }
 
-  const ch = safeTranslate((tr) => tr.localizeChapter(rawCh), rawCh);
   GameState.answered = false;
+  const rawChapter = chapters[GameState.index];
+  const ch = safeTranslate((t) => t.localizeChapter(rawChapter), rawChapter);
 
   const eyebrow = document.getElementById("chapterEyebrow");
   const titleEl = document.getElementById("sceneTitle");
   const promptEl = document.getElementById("scenePrompt");
-  const choicesList = document.getElementById("choicesList");
+  const choicesEl = document.getElementById("choicesList");
   const verdictBox = document.getElementById("verdictBox");
   const nextBtn = document.getElementById("nextBtn");
 
-  const curNum = String(GameState.index + 1).padStart(2, "0");
-  const totNum = String(chapters.length).padStart(2, "0");
-  if (eyebrow) eyebrow.textContent = `SCENE ${curNum} / ${totNum}`;
-  if (titleEl) titleEl.textContent = ch.title;
-  if (promptEl) promptEl.textContent = ch.prompt;
+  const padded = String(GameState.index + 1).padStart(2, "0");
+  const totalPadded = String(chapters.length).padStart(2, "0");
+
+  if (eyebrow) eyebrow.textContent = `SCENE ${padded} / ${totalPadded}`;
+  if (titleEl) titleEl.textContent = ch.title || `SCENE ${padded}`;
+  if (promptEl) promptEl.textContent = ch.prompt || "";
 
   if (verdictBox) {
     verdictBox.className = "verdict-box";
-    verdictBox.style.whiteSpace = "pre-line";
-    verdictBox.textContent = safeTranslate(
-      (tr) => tr.t("verdictDefault"),
-      "Choose carefully. Nothing here goes unnoticed."
-    );
+    verdictBox.textContent = safeTranslate((t) => t.t("verdictDefault"), "Choose carefully. Nothing here goes unnoticed.");
   }
 
   if (nextBtn) {
     nextBtn.style.display = "none";
   }
 
-  if (choicesList) {
-    choicesList.innerHTML = "";
-    ch.choices.forEach((choice, idx) => {
+  if (choicesEl) {
+    choicesEl.innerHTML = "";
+    (ch.choices || []).forEach((choice, idx) => {
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "choice-item";
-      btn.innerHTML = `<span class="ico">${getIconSvg()}</span><span>${choice.label}</span>`;
+
+      const ico = document.createElement("span");
+      ico.className = "ico";
+      ico.setAttribute("aria-hidden", "true");
+      ico.innerHTML = getIconSvg(choice.icon);
+
+      const label = document.createElement("span");
+      label.textContent = choice.label;
+
+      btn.appendChild(ico);
+      btn.appendChild(label);
       btn.addEventListener("click", () => selectAnswer(idx, btn));
-      choicesList.appendChild(btn);
+      choicesEl.appendChild(btn);
     });
   }
 
   renderHUD();
+  safeExpression((ex) => ex.onSceneEnter && ex.onSceneEnter(GameState.index, chapters.length));
 }
 
 function selectAnswer(idx, btn) {
   if (GameState.answered) return;
   GameState.answered = true;
 
-  const rawCh = GameState.chapters[GameState.index];
-  const ch = safeTranslate((tr) => tr.localizeChapter(rawCh), rawCh);
-  const chosenItem = ch && Array.isArray(ch.choices) ? ch.choices[idx] : null;
-  const allButtons = document.querySelectorAll("#choicesList .choice-item");
-  allButtons.forEach((b) => {
+  safeAudio((a) => a.unlock && a.unlock());
+
+  const chapters = GameState.chapters;
+  const rawChapter = chapters[GameState.index];
+  const ch = safeTranslate((t) => t.localizeChapter(rawChapter), rawChapter);
+  const chosen = (ch.choices && ch.choices[idx]) || {};
+  const isCorrect = idx === ch.answer;
+
+  const allBtns = Array.from(document.querySelectorAll("#choicesList .choice-item"));
+  allBtns.forEach((b) => {
     b.disabled = true;
   });
 
-  if (btn) {
-    btn.classList.add("is-selected");
+  if (isCorrect) {
+    GameState.score += 1;
+    GameState.tension = Math.max(15, GameState.tension - 4);
+    GameState.bpm = Math.max(72, GameState.bpm - 3);
+    if (btn) btn.classList.add("is-correct");
+    safeAtmosphere((at) => at.spawnHearts && at.spawnHearts(4));
+  } else {
+    GameState.tension = Math.min(100, GameState.tension + 14);
+    GameState.bpm = Math.min(168, GameState.bpm + 12);
+    if (GameState.tension >= 70) {
+      GameState.wrath = true;
+    }
+    if (btn) btn.classList.add("is-wrong");
+    safeAtmosphere((at) => {
+      if (typeof at.greyFlash === "function") at.greyFlash(220);
+      if (typeof at.shake === "function") at.shake(document.getElementById("storyCard"), 260);
+    });
   }
 
-  const isCorrect = idx === ch.answer;
-  const verdictBox = document.getElementById("verdictBox");
-  const storyCard = document.getElementById("storyCard");
-  const nextBtn = document.getElementById("nextBtn");
-
-  const fallbackWrong =
-    (chosenItem && chosenItem.roast) ||
-    ch.wrongLine ||
-    "Trying to act cool while getting rattled by a single line is embarrassing.";
-  const fallbackRight =
-    ch.rightLine ||
-    "Owning it doesn't make you untouchable—it just shows how thin your skin is.";
-
-  const line = safeVerdict(
-    (v) => {
-      if (!isCorrect && chosenItem && chosenItem.roast) {
-        return chosenItem.roast;
-      }
-      return v.getAnswerVerdict(ch, isCorrect);
-    },
-    isCorrect ? fallbackRight : fallbackWrong
+  const verdict = safeVerdict(
+    (v) => v.getAnswerVerdict(isCorrect, GameState.tension, GameState.wrath),
+    { alert: !isCorrect }
   );
 
+  const line = chosen.roast || (isCorrect ? ch.rightLine : ch.wrongLine) || "";
   const mirrorNote = safeMirror(
     (m) => m.recordChoice(ch.id || GameState.index + 1, idx, isCorrect),
     ""
   );
-  const finalLine = mirrorNote ? `${line}\n\n${mirrorNote}` : line;
 
-  if (isCorrect) {
-    GameState.score += 1;
-    GameState.tension = Math.min(100, GameState.tension + 15);
-    GameState.bpm = Math.min(168, GameState.bpm + 14);
-    if (verdictBox) {
-      verdictBox.className = "verdict-box sweet";
-      verdictBox.style.whiteSpace = "pre-line";
-      verdictBox.textContent = finalLine;
-    }
-    safeAtmosphere((at) => at.spawnHearts && at.spawnHearts(6));
-    safeAudio((a) => a.playCue && a.playCue("truth"));
-  } else {
-    GameState.wrath = true;
-    GameState.tension = Math.min(100, GameState.tension + 28);
-    GameState.bpm = Math.min(168, GameState.bpm + 26);
-    if (verdictBox) {
-      verdictBox.className = "verdict-box alert";
-      verdictBox.style.whiteSpace = "pre-line";
-      verdictBox.textContent = finalLine;
-    }
-    safeAtmosphere((at) => {
-      at.greyFlash && at.greyFlash(280);
-      at.shake && at.shake(storyCard);
-    });
-    safeDread((d) => d.triggerWhisper && d.triggerWhisper("YOUR MASK JUST SLIPPED."));
-    safeAudio((a) => a.playCue && a.playCue("wrath"));
+  safeExpression((ex) =>
+    ex.handleAnswer &&
+    ex.handleAnswer({
+      sceneId: ch.id || GameState.index + 1,
+      idx,
+      isCorrect,
+      score: GameState.score,
+      tension: GameState.tension,
+      wrath: GameState.wrath
+    })
+  );
+
+  const finalLine = [line, mirrorNote].filter(Boolean).join("\n\n");
+
+  const verdictBox = document.getElementById("verdictBox");
+  if (verdictBox) {
+    verdictBox.className = verdict && verdict.alert ? "verdict-box alert" : "verdict-box";
+    verdictBox.textContent = finalLine;
   }
 
+  const nextBtn = document.getElementById("nextBtn");
   if (nextBtn) {
-    nextBtn.style.display = "inline-flex";
+    nextBtn.style.display = "inline-block";
   }
 
   renderHUD();
-  safeAudio((a) => a.sync && a.sync());
-}
-
-function renderExpulsionVerdict() {
-  const bar = document.getElementById("expulsionBar");
-  const val = document.getElementById("expulsionValue");
-  const taunt = document.getElementById("expulsionTaunt");
-  const total = GameState.chapters.length || 10;
-  const score = Number(GameState.score || 0);
-
-  const baseVerdict = safeVerdict(
-    (v) => v.calculateExpulsion(score, total),
-    {
-      percentage: 100,
-      label: "100% — EXPELLED",
-      taunt: "100% EXPELLED. ZERO SELF-AWARENESS, ALL EGO, AND EVERY SINGLE EXCUSE FELL APART ON CONTACT. GET OUT."
-    }
-  );
-
-  const verdict = safeTranslate(
-    (tr) => tr.localizeExpulsion(baseVerdict, score, total),
-    baseVerdict
-  );
-
-  const exposeLine = safeMirror((m) => m.getSessionExpose(score, total), "");
-
-  if (bar) {
-    bar.style.width = `${verdict.percentage}%`;
-    bar.classList.add("alert");
-  }
-  if (val) {
-    val.textContent = verdict.label;
-  }
-  if (taunt) {
-    taunt.className = "verdict-box alert expulsion-taunt-big";
-    taunt.style.whiteSpace = "pre-line";
-    taunt.textContent = exposeLine ? `${verdict.taunt}\n\n${exposeLine}` : verdict.taunt;
-  }
 }
 
 function showEndScreen() {
-  const total = GameState.chapters.length || 10;
-  const endTitle = document.getElementById("endTitle");
-  const endSummary = document.getElementById("endSummary");
-  const endCard = document.getElementById("endCard");
+  const total = GameState.chapters.length || 1;
+  const baseVerdict = safeVerdict(
+    (v) => v.calculateExpulsion(GameState.score, total, GameState.tension),
+    { percentage: 100, label: "100% — EXPELLED", taunt: "EXPELLED." }
+  );
 
-  if (endTitle) {
-    endTitle.textContent = safeTranslate(
-      (tr) => tr.t("endTitle"),
-      "92 HEARD EVERY CRACK IN YOUR GUARD"
-    );
-  }
+  const verdict = safeTranslate(
+    (t) => t.localizeExpulsion(baseVerdict, GameState.score, total),
+    baseVerdict
+  );
+
+  const exposeNote = safeMirror((m) => m.getSessionExpose(GameState.score, total), "");
+
+  const endSummary = document.getElementById("endSummary");
+  const expulsionValue = document.getElementById("expulsionValue");
+  const expulsionBar = document.getElementById("expulsionBar");
+  const expulsionTaunt = document.getElementById("expulsionTaunt");
+
   if (endSummary) {
     endSummary.textContent = `Score: ${GameState.score}/${total} — Tension: ${GameState.tension}% — Pulse: ${GameState.bpm} BPM.`;
   }
+  if (expulsionValue) {
+    expulsionValue.textContent = verdict.label;
+  }
+  if (expulsionBar) {
+    expulsionBar.style.width = `${verdict.percentage}%`;
+  }
+  if (expulsionTaunt) {
+    expulsionTaunt.textContent = [verdict.taunt, exposeNote].filter(Boolean).join("\n\n");
+  }
 
-  renderExpulsionVerdict();
   showView("view-end");
-  safeAtmosphere((at) => at.shake && at.shake(endCard));
-  safeAudio((a) => a.playCue && a.playCue("wrath"));
+  renderHUD();
+  safeExpression((ex) => ex.onEndScreen && ex.onEndScreen(GameState.score, total));
 }
 
 function resetChapterState() {
@@ -412,126 +429,134 @@ function resetChapterState() {
   GameState.wrath = false;
   GameState.answered = false;
   safeMirror((m) => m.reset && m.reset());
+  safeExpression((ex) => ex.reset && ex.reset());
   renderHUD();
-  safeAudio((a) => a.sync && a.sync());
 }
 
-function resolveAvatarSource() {
-  const candidates = [
-    "assets:avatar.JPG",
-    "./assets:avatar.JPG",
-    "assets/avatar.JPG",
-    "assets/avatar.jpg",
-    "assets/avatar.png",
-    "./avatar.JPG",
-    "./avatar.jpg",
-    "./avatar.png"
-  ];
-  const imgs = ["startAvatarImg", "storyAvatarImg", "endAvatarImg"]
-    .map((id) => document.getElementById(id))
-    .filter(Boolean);
+function openStudio() {
+  const drawer = document.getElementById("studioDrawer");
+  const ambientInput = document.getElementById("ambientAudioInput");
+  const wrathInput = document.getElementById("wrathAudioInput");
+  const jsonInput = document.getElementById("chaptersJsonInput");
 
-  if (!imgs.length) return;
+  if (ambientInput) ambientInput.value = GameState.audioOverride.ambient || "";
+  if (wrathInput) wrathInput.value = GameState.audioOverride.wrath || "";
+  if (jsonInput) jsonInput.value = JSON.stringify(GameState.chapters, null, 2);
 
-  function tryIndex(i) {
-    if (i >= candidates.length) {
-      imgs.forEach((img) => {
-        img.style.display = "none";
-      });
-      return;
+  if (drawer) {
+    drawer.classList.add("open");
+    drawer.setAttribute("aria-hidden", "false");
+  }
+}
+
+function closeStudio() {
+  const drawer = document.getElementById("studioDrawer");
+  if (drawer) {
+    drawer.classList.remove("open");
+    drawer.setAttribute("aria-hidden", "true");
+  }
+}
+
+function loadStudioConfig() {
+  try {
+    const raw = localStorage.getItem(STUDIO_STORAGE_KEY);
+    if (!raw) return;
+    const parsed = JSON.parse(raw);
+    if (Array.isArray(parsed.chapters) && parsed.chapters.length > 0) {
+      GameState.chapters = parsed.chapters;
     }
-    const url = candidates[i];
-    const probe = new Image();
-    probe.onload = () => {
-      imgs.forEach((img) => {
-        img.src = url;
-        img.style.display = "block";
-      });
-    };
-    probe.onerror = () => tryIndex(i + 1);
-    probe.src = url;
+    if (parsed.audioOverride && typeof parsed.audioOverride === "object") {
+      GameState.audioOverride.ambient = parsed.audioOverride.ambient || "";
+      GameState.audioOverride.wrath = parsed.audioOverride.wrath || "";
+    }
+  } catch (_) {}
+}
+
+function saveStudioConfig() {
+  const ambientInput = document.getElementById("ambientAudioInput");
+  const wrathInput = document.getElementById("wrathAudioInput");
+  const jsonInput = document.getElementById("chaptersJsonInput");
+
+  let nextChapters = GameState.chapters;
+  if (jsonInput && jsonInput.value.trim()) {
+    const parsed = JSON.parse(jsonInput.value);
+    if (!Array.isArray(parsed) || parsed.length === 0) {
+      throw new Error("Chapters JSON must be a non-empty array.");
+    }
+    nextChapters = parsed;
   }
 
-  tryIndex(0);
-}
+  GameState.chapters = nextChapters;
+  GameState.audioOverride = {
+    ambient: ambientInput ? ambientInput.value.trim() : "",
+    wrath: wrathInput ? wrathInput.value.trim() : ""
+  };
 
-function loadRepoAssets() {
-  resolveAvatarSource();
-
-  ["./song.mp3", "./assets/hum.mp3", "./hum.mp3", "./assets/ambient.mp3", "./ambient.mp3"].forEach((url) => {
-    fetch(url, { method: "HEAD" })
-      .then((r) => {
-        if (r.ok) safeAudio((a) => a.setCustomAudio && a.setCustomAudio("ambient", url));
+  try {
+    localStorage.setItem(
+      STUDIO_STORAGE_KEY,
+      JSON.stringify({
+        chapters: GameState.chapters,
+        audioOverride: GameState.audioOverride
       })
-      .catch(() => {});
+    );
+  } catch (_) {}
+
+  safeAudio((a) => {
+    if (typeof a.setOverrides === "function") {
+      a.setOverrides(GameState.audioOverride);
+    }
   });
 
-  ["./song.mp3", "./assets/wrath.mp3", "./wrath.mp3"].forEach((url) => {
-    fetch(url, { method: "HEAD" })
-      .then((r) => {
-        if (r.ok) safeAudio((a) => a.setCustomAudio && a.setCustomAudio("wrath", url));
-      })
-      .catch(() => {});
-  });
+  resetChapterState();
+  closeStudio();
+  showView("view-story");
+  renderScene();
 }
 
-function handleLanguageToggle() {
-  safeTranslate((tr) => tr.toggleLang());
+function resetStudioConfig() {
+  try {
+    localStorage.removeItem(STUDIO_STORAGE_KEY);
+  } catch (_) {}
+  GameState.chapters = getBaseChapters();
+  GameState.audioOverride = { ambient: "", wrath: "" };
+  resetChapterState();
+  closeStudio();
   renderHUD();
-
-  const activeView = document.querySelector(".view.active");
-  if (activeView && activeView.id === "view-story" && GameState.chapters.length) {
-    renderScene();
-  } else if (activeView && activeView.id === "view-end") {
-    showEndScreen();
-  }
 }
 
 function bindEvents() {
-  const beginChapterBtn = document.getElementById("beginChapterBtn");
+  const beginBtn = document.getElementById("beginChapterBtn");
   const nextBtn = document.getElementById("nextBtn");
   const restartBtn = document.getElementById("restartBtn");
   const playAgainBtn = document.getElementById("playAgainBtn");
   const backEnterBtn = document.getElementById("backEnterBtn");
-  const audioToggleBtn = document.getElementById("audioToggleBtn");
-  const langToggleBtn = document.getElementById("langToggleBtn");
-  const pulseChip = document.getElementById("pulseChip");
-
-  const studioDrawer = document.getElementById("studioDrawer");
   const studioOpenBtn = document.getElementById("studioOpenBtn");
   const openStudioEndBtn = document.getElementById("openStudioEndBtn");
   const closeStudioBtn = document.getElementById("closeStudioBtn");
   const saveStudioBtn = document.getElementById("saveStudioBtn");
   const resetStudioBtn = document.getElementById("resetStudioBtn");
-  const ambientAudioInput = document.getElementById("ambientAudioInput");
-  const wrathAudioInput = document.getElementById("wrathAudioInput");
-  const chaptersJsonInput = document.getElementById("chaptersJsonInput");
+  const audioToggleBtn = document.getElementById("audioToggleBtn");
+  const langToggleBtn = document.getElementById("langToggleBtn");
 
-  if (beginChapterBtn) {
-    beginChapterBtn.addEventListener("click", () => {
+  if (beginBtn) {
+    beginBtn.addEventListener("click", () => {
       safeAudio((a) => a.unlock && a.unlock());
-      safeAudio((a) => a.playCue && a.playCue("choice"));
       resetChapterState();
-      renderScene();
       showView("view-story");
+      renderScene();
     });
   }
 
   if (nextBtn) {
     nextBtn.addEventListener("click", () => {
-      safeAudio((a) => a.playCue && a.playCue("choice"));
       GameState.index += 1;
-      if (GameState.index >= GameState.chapters.length) {
-        showEndScreen();
-      } else {
-        renderScene();
-      }
+      renderScene();
     });
   }
 
   if (restartBtn) {
     restartBtn.addEventListener("click", () => {
-      safeAudio((a) => a.playCue && a.playCue("choice"));
       resetChapterState();
       renderScene();
     });
@@ -539,10 +564,9 @@ function bindEvents() {
 
   if (playAgainBtn) {
     playAgainBtn.addEventListener("click", () => {
-      safeAudio((a) => a.playCue && a.playCue("choice"));
       resetChapterState();
-      renderScene();
       showView("view-story");
+      renderScene();
     });
   }
 
@@ -553,93 +577,64 @@ function bindEvents() {
     });
   }
 
+  if (studioOpenBtn) {
+    studioOpenBtn.addEventListener("click", openStudio);
+  }
+
+  if (openStudioEndBtn) {
+    openStudioEndBtn.addEventListener("click", openStudio);
+  }
+
+  if (closeStudioBtn) {
+    closeStudioBtn.addEventListener("click", closeStudio);
+  }
+
+  if (saveStudioBtn) {
+    saveStudioBtn.addEventListener("click", () => {
+      try {
+        saveStudioConfig();
+      } catch (err) {
+        alert(err && err.message ? err.message : "Invalid JSON");
+      }
+    });
+  }
+
+  if (resetStudioBtn) {
+    resetStudioBtn.addEventListener("click", resetStudioConfig);
+  }
+
   if (audioToggleBtn) {
     audioToggleBtn.addEventListener("click", () => {
-      GameState.audioOn = !GameState.audioOn;
-      renderHUD();
       safeAudio((a) => {
-        if (GameState.audioOn && a.unlock) a.unlock();
-        if (a.sync) a.sync();
+        if (typeof a.toggleMute === "function") {
+          const muted = a.toggleMute();
+          audioToggleBtn.textContent = muted ? "AUDIO: OFF" : "AUDIO: ON";
+        }
       });
     });
   }
 
   if (langToggleBtn) {
-    langToggleBtn.addEventListener("click", handleLanguageToggle);
-  }
-
-  if (pulseChip) {
-    pulseChip.addEventListener("click", () => {
-      safeAudio((a) => a.pulseNow && a.pulseNow());
-    });
-  }
-
-  const openStudio = () => {
-    if (chaptersJsonInput) {
-      chaptersJsonInput.value = JSON.stringify(GameState.chapters, null, 2);
-    }
-    if (studioDrawer) {
-      studioDrawer.classList.add("open");
-      studioDrawer.setAttribute("aria-hidden", "false");
-    }
-  };
-
-  const closeStudio = () => {
-    if (studioDrawer) {
-      studioDrawer.classList.remove("open");
-      studioDrawer.setAttribute("aria-hidden", "true");
-    }
-  };
-
-  if (studioOpenBtn) studioOpenBtn.addEventListener("click", openStudio);
-  if (openStudioEndBtn) openStudioEndBtn.addEventListener("click", openStudio);
-  if (closeStudioBtn) closeStudioBtn.addEventListener("click", closeStudio);
-
-  if (saveStudioBtn) {
-    saveStudioBtn.addEventListener("click", () => {
-      const amb = ambientAudioInput && ambientAudioInput.value.trim();
-      const wrt = wrathAudioInput && wrathAudioInput.value.trim();
-      if (amb) safeAudio((a) => a.setCustomAudio && a.setCustomAudio("ambient", amb));
-      if (wrt) safeAudio((a) => a.setCustomAudio && a.setCustomAudio("wrath", wrt));
-
-      if (chaptersJsonInput && chaptersJsonInput.value.trim()) {
-        try {
-          const parsed = JSON.parse(chaptersJsonInput.value);
-          if (Array.isArray(parsed) && parsed.length > 0) {
-            GameState.chapters = parsed;
-            resetChapterState();
-            renderScene();
-          }
-        } catch (_) {}
-      }
-      closeStudio();
-    });
-  }
-
-  if (resetStudioBtn) {
-    resetStudioBtn.addEventListener("click", () => {
-      const base = (typeof CHAPTERS !== "undefined" && Array.isArray(CHAPTERS) && CHAPTERS.length > 0)
-        ? CHAPTERS
-        : DEFAULT_CHAPTERS;
-      GameState.chapters = JSON.parse(JSON.stringify(base));
-      if (chaptersJsonInput) {
-        chaptersJsonInput.value = JSON.stringify(GameState.chapters, null, 2);
-      }
-      if (ambientAudioInput) ambientAudioInput.value = "";
-      if (wrathAudioInput) wrathAudioInput.value = "";
-      resetChapterState();
-      renderScene();
+    langToggleBtn.addEventListener("click", () => {
+      safeTranslate((t) => {
+        t.toggleLang();
+        applyLocalizedStaticUI();
+        renderHUD();
+        const storyActive = document.getElementById("view-story")?.classList.contains("active");
+        const endActive = document.getElementById("view-end")?.classList.contains("active");
+        if (storyActive) renderScene();
+        if (endActive) showEndScreen();
+      });
     });
   }
 }
 
 document.addEventListener("DOMContentLoaded", () => {
-  safeTranslate((tr) => tr.initLang());
-  const baseChapters = (typeof CHAPTERS !== "undefined" && Array.isArray(CHAPTERS) && CHAPTERS.length > 0)
-    ? CHAPTERS
-    : DEFAULT_CHAPTERS;
-  GameState.chapters = JSON.parse(JSON.stringify(baseChapters));
+  safeTranslate((t) => t.initLang());
+  loadStudioConfig();
+  resolveAvatarSource();
+  applyLocalizedStaticUI();
   bindEvents();
   renderHUD();
-  loadRepoAssets();
+  safeExpression((ex) => ex.reset && ex.reset());
 });
