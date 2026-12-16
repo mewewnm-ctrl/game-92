@@ -115,6 +115,7 @@ function renderHUD() {
 
   const enterSub = document.querySelector(".enter-sub");
   const enterHint = document.querySelector(".enter-hint");
+  const startLead = document.querySelector("#view-start .lead");
   const beginChapterBtn = document.getElementById("beginChapterBtn");
   const nextBtn = document.getElementById("nextBtn");
   const restartBtn = document.getElementById("restartBtn");
@@ -141,7 +142,7 @@ function renderHUD() {
     audioToggleBtn.textContent = GameState.audioOn ? "AUDIO: ON" : "AUDIO: OFF";
   }
   if (langToggleBtn) {
-    langToggleBtn.textContent = safeTranslate((tr) => tr.t("langBtn"), "AR: الفصحى");
+    langToggleBtn.textContent = safeTranslate((tr) => tr.t("langBtn"), "العربية");
   }
   if (startTensionLabel) {
     startTensionLabel.textContent = `${GameState.tension}%`;
@@ -164,6 +165,9 @@ function renderHUD() {
   }
   if (enterHint) {
     enterHint.textContent = safeTranslate((tr) => tr.t("enterHint"), enterHint.textContent);
+  }
+  if (startLead) {
+    startLead.textContent = safeTranslate((tr) => tr.t("startLead"), startLead.textContent);
   }
   if (beginChapterBtn) {
     const labelSpan = beginChapterBtn.querySelector("span:last-child");
@@ -447,6 +451,18 @@ function loadRepoAssets() {
   });
 }
 
+function handleLanguageToggle() {
+  safeTranslate((tr) => tr.toggleLang());
+  renderHUD();
+
+  const activeView = document.querySelector(".view.active");
+  if (activeView && activeView.id === "view-story" && GameState.chapters.length) {
+    renderScene();
+  } else if (activeView && activeView.id === "view-end") {
+    showEndScreen();
+  }
+}
+
 function bindEvents() {
   const beginChapterBtn = document.getElementById("beginChapterBtn");
   const nextBtn = document.getElementById("nextBtn");
@@ -525,23 +541,7 @@ function bindEvents() {
   }
 
   if (langToggleBtn) {
-    langToggleBtn.addEventListener("click", () => {
-      safeTranslate((tr) => tr.toggleLang());
-      renderHUD();
-      const activeView = document.querySelector(".view.active");
-      if (activeView && activeView.id === "view-story" && GameState.chapters.length) {
-        const wasAnswered = GameState.answered;
-        renderScene();
-        if (wasAnswered) {
-          const verdictBox = document.getElementById("verdictBox");
-          if (verdictBox) {
-            verdictBox.textContent = safeTranslate((tr) => tr.t("verdictDefault"), verdictBox.textContent);
-          }
-        }
-      } else if (activeView && activeView.id === "view-end") {
-        showEndScreen();
-      }
-    });
+    langToggleBtn.addEventListener("click", handleLanguageToggle);
   }
 
   if (pulseChip) {
