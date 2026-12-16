@@ -335,6 +335,9 @@ function resolveAvatarSource() {
     "assets/avatar.png",
     "assets/avatar.PNG",
     "assets/avatar.webp",
+    "assets/92.jpg",
+    "assets/92.JPG",
+    "assets/92.png",
     "./avatar.JPG",
     "./avatar.jpg",
     "./avatar.png"
@@ -346,12 +349,18 @@ function resolveAvatarSource() {
   if (!imgs.length) return;
 
   function tryIndex(i) {
-    if (i >= candidates.length) return;
+    if (i >= candidates.length) {
+      imgs.forEach((img) => {
+        img.style.display = "none";
+      });
+      return;
+    }
     const url = candidates[i];
     const probe = new Image();
     probe.onload = () => {
       imgs.forEach((img) => {
         img.src = url;
+        img.style.display = "block";
       });
     };
     probe.onerror = () => tryIndex(i + 1);
