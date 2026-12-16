@@ -291,17 +291,44 @@ html, body {
 }
 
 .expulsion-meter {
-  margin: 14px 0 12px;
-  padding: 12px 14px;
-  border-radius: 16px;
-  background: #040405;
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  width: 100%;
+  margin: 16px 0 14px;
+  padding: 16px;
+  border-radius: 18px;
+  background: #09090c;
+  border: 1.5px solid rgba(255, 255, 255, 0.24);
+}
+
+.expulsion-meter .meter-head {
+  font-size: 12px;
+  letter-spacing: 0.1em;
+  margin-bottom: 10px;
 }
 
 .expulsion-meter .meter-head span:last-child {
-  color: #dcdce3;
-  font-weight: 600;
-  letter-spacing: 0.06em;
+  color: #ffffff;
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+}
+
+.expulsion-meter .meter-track {
+  height: 16px;
+  background: #19191f;
+}
+
+.verdict-box.expulsion-taunt-big {
+  margin-top: 12px;
+  padding: 18px 16px;
+  border-radius: 18px;
+  border: 1.5px solid rgba(255, 255, 255, 0.28);
+  background: #0d0d11;
+  color: #ffffff;
+  font-size: 18px;
+  font-weight: 800;
+  line-height: 1.48;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
 }
 
 .side-footer {
