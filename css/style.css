@@ -1,14 +1,14 @@
 :root {
-  --bg: #050506;
-  --glass: rgba(14, 14, 17, 0.78);
-  --glass-border: rgba(255, 255, 255, 0.14);
-  --glass-hover: rgba(255, 255, 255, 0.11);
-  --text: #f3f3f5;
-  --soft: rgba(243, 243, 245, 0.78);
-  --muted: rgba(243, 243, 245, 0.52);
-  --blood: #8f1414;
-  --blood-glow: rgba(185, 20, 20, 0.45);
+  --bg: #000000;
+  --surface: #070708;
+  --surface-2: #0d0d10;
+  --border: rgba(255, 255, 255, 0.12);
+  --border-hi: rgba(255, 255, 255, 0.26);
+  --text: #f4f4f6;
+  --soft: rgba(244, 244, 246, 0.78);
+  --muted: rgba(244, 244, 246, 0.48);
   --pink: #ff85bc;
+  --scare: #d91c1c;
 }
 
 * {
@@ -19,32 +19,10 @@
 
 html, body {
   min-height: 100%;
-  background: var(--bg);
+  background: #000000;
   color: var(--text);
   font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
   overflow-x: hidden;
-}
-
-/* خلفية سوداء ضبابية مع لمسة حمراء */
-body::before {
-  content: "";
-  position: fixed;
-  inset: -24px;
-  z-index: 0;
-  background:
-    radial-gradient(circle at 76% 35%, rgba(140, 14, 14, 0.34), transparent 36%),
-    radial-gradient(circle at 22% 78%, rgba(255, 255, 255, 0.05), transparent 45%),
-    linear-gradient(160deg, #0d0d10 0%, #070709 55%, #040405 100%);
-  filter: blur(18px);
-  transform: scale(1.06);
-  transition: filter 0.35s ease, background 0.35s ease;
-}
-
-body.is-wrath::before {
-  background:
-    radial-gradient(circle at 72% 34%, rgba(195, 20, 20, 0.58), transparent 42%),
-    radial-gradient(circle at 28% 70%, rgba(110, 8, 8, 0.42), transparent 50%),
-    linear-gradient(160deg, #1b0708 0%, #0d0405 60%, #050203 100%);
 }
 
 .app-shell {
@@ -53,9 +31,10 @@ body.is-wrath::before {
   flex-direction: column;
   position: relative;
   z-index: 2;
+  background: #000000;
 }
 
-/* شريط علوي داكن */
+/* TOPBAR */
 .topbar {
   display: flex;
   flex-wrap: wrap;
@@ -63,6 +42,8 @@ body.is-wrath::before {
   justify-content: space-between;
   gap: 8px;
   padding: 12px 16px;
+  background: #000000;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
   position: relative;
   z-index: 20;
 }
@@ -78,18 +59,16 @@ body.is-wrath::before {
   font-size: 11px;
   padding: 6px 10px;
   border-radius: 999px;
-  background: rgba(12, 12, 15, 0.78);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: #070708;
+  border: 1px solid var(--border);
   color: var(--soft);
   white-space: nowrap;
 }
 
 .chip.alert {
-  border-color: rgba(255, 105, 105, 0.45);
-  color: #ffc2c2;
-  background: rgba(120, 12, 12, 0.4);
+  border-color: rgba(217, 28, 28, 0.65);
+  color: #ff9e9e;
+  background: #140303;
 }
 
 .btn, .action-btn {
@@ -98,27 +77,25 @@ body.is-wrath::before {
   font-weight: 600;
   padding: 7px 13px;
   border-radius: 999px;
-  background: rgba(20, 20, 24, 0.82);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: #0c0c0f;
+  border: 1px solid var(--border);
   color: var(--text);
   cursor: pointer;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 7px;
-  transition: all 0.18s ease;
+  transition: background 0.16s ease, border-color 0.16s ease;
 }
 
 .btn:hover, .action-btn:hover {
-  background: rgba(34, 34, 40, 0.92);
-  border-color: rgba(255, 255, 255, 0.32);
+  background: #15151a;
+  border-color: var(--border-hi);
 }
 
 .action-btn.primary {
   background: #f4f4f6;
-  color: #09090b;
+  color: #000000;
   border-color: transparent;
 }
 
@@ -126,13 +103,14 @@ body.is-wrath::before {
   background: #ffffff;
 }
 
-/* المرحلة والبطاقة المركزية */
+/* STAGE & VIEWS */
 .stage {
   flex: 1;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 16px 16px 36px;
+  padding: 18px 16px 36px;
+  background: #000000;
 }
 
 .view {
@@ -148,24 +126,30 @@ body.is-wrath::before {
 .card, .profile-card {
   width: 100%;
   padding: 28px 22px 24px;
-  border-radius: 28px;
-  background: var(--glass);
-  backdrop-filter: blur(22px);
-  -webkit-backdrop-filter: blur(22px);
-  border: 1px solid var(--glass-border);
-  box-shadow: 0 22px 54px rgba(0, 0, 0, 0.65);
+  border-radius: 26px;
+  background: #060607;
+  border: 1px solid var(--border);
   text-align: center;
 }
 
-/* شاشة ENTER */
+.card.scare-shake, .profile-card.scare-shake {
+  animation: horrorShake 0.42s cubic-bezier(.36,.07,.19,.97) both;
+  border-color: rgba(217, 28, 28, 0.85);
+}
+
+@keyframes horrorShake {
+  10%, 90% { transform: translate3d(-4px, 1px, 0); }
+  20%, 80% { transform: translate3d(5px, -2px, 0); }
+  30%, 50%, 70% { transform: translate3d(-7px, 2px, 0); }
+  40%, 60% { transform: translate3d(7px, -1px, 0); }
+}
+
+/* ENTER SCREEN */
 .enter-wrap {
-  padding: 44px 24px;
-  border-radius: 28px;
-  background: var(--glass);
-  backdrop-filter: blur(22px);
-  -webkit-backdrop-filter: blur(22px);
-  border: 1px solid var(--glass-border);
-  box-shadow: 0 22px 54px rgba(0, 0, 0, 0.65);
+  padding: 46px 24px;
+  border-radius: 26px;
+  background: #060607;
+  border: 1px solid var(--border);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -187,16 +171,16 @@ body.is-wrath::before {
   letter-spacing: 0.24em;
   padding: 15px 38px;
   border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.24);
-  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid var(--border-hi);
+  background: #0d0d10;
   color: var(--text);
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: background 0.18s ease, border-color 0.18s ease;
 }
 
 .enter-btn:hover {
-  background: rgba(255, 255, 255, 0.16);
-  box-shadow: 0 0 24px var(--blood-glow);
+  background: #17171c;
+  border-color: #ffffff;
 }
 
 .enter-hint {
@@ -204,23 +188,23 @@ body.is-wrath::before {
   color: var(--muted);
 }
 
-/* الأفاتار الدائري والاسم والقلوب تحتها */
+/* AVATAR CENTERED */
 .avatar-block {
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: center;
   margin-bottom: 18px;
 }
 
 .avatar-frame {
-  width: 116px;
-  height: 116px;
+  width: 120px;
+  height: 120px;
   border-radius: 50%;
   overflow: hidden;
-  border: 2px solid rgba(255, 255, 255, 0.22);
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.65);
-  background: #050506;
-  margin-bottom: 12px;
+  border: 1.5px solid var(--border-hi);
+  background: #000000;
+  margin: 0 auto 12px;
 }
 
 .avatar-frame img {
@@ -233,7 +217,7 @@ body.is-wrath::before {
 .char-name {
   font-size: 24px;
   font-weight: 700;
-  letter-spacing: 0.02em;
+  letter-spacing: 0.04em;
   line-height: 1.2;
 }
 
@@ -241,18 +225,10 @@ body.is-wrath::before {
   margin-top: 6px;
   font-size: 13px;
   letter-spacing: 5px;
-  color: rgba(255, 255, 255, 0.85);
+  color: rgba(244, 244, 246, 0.85);
 }
 
-.char-bio {
-  margin-top: 8px;
-  font-size: 12.5px;
-  line-height: 1.55;
-  color: var(--soft);
-  max-width: 34ch;
-}
-
-/* شريط التوتر داخل البطاقة */
+/* METER */
 .meter-block {
   width: 100%;
   margin: 14px 0 18px;
@@ -271,7 +247,7 @@ body.is-wrath::before {
   width: 100%;
   height: 6px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.1);
+  background: #121216;
   overflow: hidden;
 }
 
@@ -279,20 +255,20 @@ body.is-wrath::before {
   height: 100%;
   width: 25%;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.88);
+  background: #f4f4f6;
   transition: width 0.25s ease;
 }
 
 .meter-fill.alert {
-  background: #ff4d4d;
+  background: var(--scare);
 }
 
 .side-footer {
-  margin-top: 14px;
+  margin-top: 12px;
   margin-bottom: 0;
 }
 
-/* النصوص والخيارات تحت الأفاتار */
+/* PROMPTS & CHOICES */
 .eyebrow {
   font-size: 11px;
   letter-spacing: 0.14em;
@@ -301,8 +277,8 @@ body.is-wrath::before {
 }
 
 .title-lg {
-  font-size: 22px;
-  line-height: 1.3;
+  font-size: 21px;
+  line-height: 1.32;
   margin-bottom: 10px;
 }
 
@@ -340,19 +316,19 @@ body.is-wrath::before {
   line-height: 1.45;
   padding: 13px 15px;
   border-radius: 16px;
-  border: 1px solid rgba(255, 255, 255, 0.13);
-  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--border);
+  background: var(--surface-2);
   color: var(--text);
   cursor: pointer;
   display: flex;
   align-items: center;
   gap: 11px;
-  transition: all 0.18s ease;
+  transition: background 0.16s ease, border-color 0.16s ease;
 }
 
 .choice-item:hover:not(:disabled) {
-  background: var(--glass-hover);
-  border-color: rgba(255, 255, 255, 0.28);
+  background: #141419;
+  border-color: var(--border-hi);
 }
 
 .choice-item:disabled {
@@ -376,12 +352,12 @@ body.is-wrath::before {
 
 .verdict-box {
   margin-top: 14px;
-  padding: 12px 14px;
+  padding: 13px 14px;
   border-radius: 16px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  background: rgba(0, 0, 0, 0.45);
+  border: 1px solid var(--border);
+  background: #030304;
   font-size: 12.5px;
-  line-height: 1.55;
+  line-height: 1.6;
   color: var(--soft);
   text-align: center;
 }
@@ -392,8 +368,9 @@ body.is-wrath::before {
 }
 
 .verdict-box.alert {
-  border-color: rgba(255, 82, 82, 0.55);
-  color: #ffb8b8;
+  border-color: rgba(217, 28, 28, 0.85);
+  background: #120202;
+  color: #ff9c9c;
 }
 
 .story-actions, .end-actions {
@@ -404,17 +381,15 @@ body.is-wrath::before {
   gap: 9px;
 }
 
-/* قائمة الاستوديو الجانبية */
+/* STUDIO DRAWER */
 .studio-drawer {
   position: fixed;
   top: 0;
   right: 0;
   width: min(400px, 100vw);
   height: 100vh;
-  background: rgba(10, 10, 13, 0.96);
-  backdrop-filter: blur(22px);
-  -webkit-backdrop-filter: blur(22px);
-  border-left: 1px solid var(--glass-border);
+  background: #060607;
+  border-left: 1px solid var(--border);
   z-index: 60;
   transform: translateX(100%);
   transition: transform 0.25s ease;
@@ -431,7 +406,7 @@ body.is-wrath::before {
   align-items: center;
   justify-content: space-between;
   padding: 14px 16px;
-  border-bottom: 1px solid var(--glass-border);
+  border-bottom: 1px solid var(--border);
   font-size: 12px;
 }
 
@@ -461,9 +436,9 @@ body.is-wrath::before {
   font-size: 12px;
   padding: 10px 12px;
   border-radius: 14px;
-  background: rgba(0, 0, 0, 0.55);
+  background: #000000;
   color: var(--text);
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  border: 1px solid var(--border);
 }
 
 .field textarea {
@@ -471,15 +446,15 @@ body.is-wrath::before {
   resize: vertical;
 }
 
-/* تأثيرات الدم والقلوب الوردية */
+/* FLASH SMEAR ONLY ON WRONG ANSWER */
 .blood-smear {
   position: fixed;
   inset: 0;
   pointer-events: none;
   z-index: 50;
   opacity: 0;
-  background: radial-gradient(circle at 68% 35%, rgba(185, 20, 20, 0.38), rgba(75, 8, 8, 0.82) 78%);
-  transition: opacity 0.25s ease;
+  background: radial-gradient(circle at 50% 45%, rgba(185, 20, 20, 0.28), rgba(65, 5, 5, 0.72) 78%);
+  transition: opacity 0.18s ease;
 }
 
 .blood-smear.active-smear {
