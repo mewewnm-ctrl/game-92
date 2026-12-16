@@ -4,9 +4,10 @@ const TranslationSystem = (() => {
 
   const UI_STRINGS = {
     en: {
-      langBtn: "AR: الفصحى",
+      langBtn: "العربية",
       enterSub: "WELCOME, STRANGER... ALREADY PLAYING TO LOSE?",
       enterHint: "Tap ENTER if you think you can handle it",
+      startLead: "Four questions stand between you and the end of this chapter. Every answer leaves a trace.",
       beginChapter: "Begin Chapter",
       verdictDefault: "Choose carefully. Nothing here goes unnoticed.",
       nextBtn: "CONTINUE",
@@ -21,9 +22,10 @@ const TranslationSystem = (() => {
       modeWrath: "MODE: WRATH"
     },
     ar: {
-      langBtn: "EN: ENGLISH",
+      langBtn: "ENGLISH",
       enterSub: "أهلاً بك أيها الغريب... أتظن أنك دخلت لتنتصر؟",
       enterHint: "اضغط ENTER إن كنت تظن أنك تقوى على المواجهة",
+      startLead: "أربعة أسئلة تفصلك عن نهاية هذا الفصل، وكل إجابة تترك أثراً لا يُمحى.",
       beginChapter: "ابدأ المواجهة",
       verdictDefault: "اختر بدقة؛ فكل كلمة هنا محسوبة عليك ولا تمر مرور الكرام.",
       nextBtn: "المشهد التالي",
