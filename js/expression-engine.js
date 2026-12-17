@@ -13,6 +13,7 @@ const ExpressionEngine = (() => {
   let currentExpression = "neutral";
   let pendingTimer = null;
   let settleTimer = null;
+  let pulseTimer = null;
   let consecutiveDenialAfterContradiction = 0;
   let hadContradictionInSession = false;
   let lastAdmittedArchetype = null;
@@ -32,39 +33,69 @@ const ExpressionEngine = (() => {
     return "assets:avatar.JPG";
   }
 
+  function ensurePrimaryImg(frame) {
+    if (!frame) return null;
+    frame.classList.add("expr-frame-ready");
+    const imgs = frame.querySelectorAll("img");
+    if (!imgs.length) return null;
+
+    const primaryImg = imgs[0];
+    primaryImg.classList.add("expr-layer", "expr-base-img");
+    if (!primaryImg.getAttribute("src")) {
+      primaryImg.src = resolveBaseAvatarSrc();
+    }
+    primaryImg.style.opacity = "1";
+    return primaryImg;
+  }
+
+  function pulseAnswerReaction() {
+    if (pulseTimer) {
+      window.clearTimeout(pulseTimer);
+      pulseTimer = null;
+    }
+
+    const frames = Array.from(document.querySelectorAll(".avatar-frame"));
+    frames.forEach((frame) => {
+      const img = ensurePrimaryImg(frame);
+      if (!img) return;
+      frame.classList.remove("expr-answer-pulse");
+      void frame.offsetWidth;
+      frame.classList.add("expr-answer-pulse");
+    });
+
+    pulseTimer = window.setTimeout(() => {
+      document.querySelectorAll(".avatar-frame.expr-answer-pulse").forEach((frame) => {
+        frame.classList.remove("expr-answer-pulse");
+      });
+    }, 480);
+  }
+
   function applyVisualExpression(expr) {
     const targetExpr = EXPRESSIONS.includes(expr) ? expr : "neutral";
     currentExpression = targetExpr;
     const motionMode = getMotionMode(targetExpr);
-    const src = resolveBaseAvatarSrc();
 
     const frames = Array.from(document.querySelectorAll(".avatar-frame"));
     frames.forEach((frame) => {
-      frame.classList.add("expr-frame-ready");
-      frame.setAttribute("data-live-motion", motionMode);
-      frame.setAttribute("data-expression", targetExpr);
+      const img = ensurePrimaryImg(frame);
+      const prevMotion = frame.getAttribute("data-live-motion");
 
-      const imgs = frame.querySelectorAll("img");
-      imgs.forEach((img, i) => {
-        if (i === 0) {
-          img.classList.add("expr-layer", "expr-base-img");
-          img.dataset.expression = targetExpr;
-          if (!img.getAttribute("src")) {
-            img.src = src;
-          }
-          img.style.opacity = "1";
+      frame.setAttribute("data-expression", targetExpr);
+      frame.setAttribute("data-live-motion", motionMode);
+
+      if (img) {
+        img.dataset.expression = targetExpr;
+        if (prevMotion !== motionMode && !frame.classList.contains("expr-answer-pulse")) {
+          img.style.animation = "none";
+          void img.offsetWidth;
+          img.style.animation = "";
         }
-      });
+      }
     });
   }
 
   function triggerAtmosphereCue(expr) {
     try {
-      if (expr === "angry" || expr === "intense") {
-        if (typeof AtmosphereSystem !== "undefined" && AtmosphereSystem && typeof AtmosphereSystem.greyFlash === "function") {
-          AtmosphereSystem.greyFlash(160);
-        }
-      }
       if (expr === "intense") {
         if (typeof AudioSystem !== "undefined" && AudioSystem && typeof AudioSystem.playCue === "function") {
           if (Math.random() < 0.35) {
@@ -193,6 +224,8 @@ const ExpressionEngine = (() => {
 
   function handleAnswer(payload) {
     clearScheduledTimers();
+    pulseAnswerReaction();
+
     const plan = decideExpression(payload);
 
     pendingTimer = window.setTimeout(() => {
@@ -228,6 +261,10 @@ const ExpressionEngine = (() => {
 
   function reset() {
     clearScheduledTimers();
+    if (pulseTimer) {
+      window.clearTimeout(pulseTimer);
+      pulseTimer = null;
+    }
     consecutiveDenialAfterContradiction = 0;
     hadContradictionInSession = false;
     lastAdmittedArchetype = null;
