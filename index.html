@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
@@ -25,11 +25,15 @@
       border-radius: 50% !important;
       overflow: hidden !important;
       margin: 0 auto !important;
+      background: #18181b !important;
     }
     .avatar-frame img {
+      position: absolute !important;
+      inset: 0 !important;
       width: 100% !important;
       height: 100% !important;
       object-fit: cover !important;
+      object-position: center 20% !important;
       display: block !important;
     }
     .studio-drawer:not(.open) {
@@ -45,15 +49,15 @@
   <div class="app-shell">
     <header id="topbar" class="topbar">
       <div class="status-group">
-        <div id="tensionChip" class="chip">TENSION: 25%</div>
-        <div id="pulseChip" class="chip">PULSE: 78 BPM</div>
         <div id="audioStateChip" class="chip">AUDIO: AMBIENT</div>
+        <div id="pulseChip" class="chip">PULSE: 78 BPM</div>
+        <div id="tensionChip" class="chip">TENSION: 25%</div>
       </div>
 
       <div class="controls-group">
-        <button id="langToggleBtn" class="btn" type="button">العربية</button>
-        <button id="audioToggleBtn" class="btn" type="button">AUDIO: ON</button>
         <button id="studioOpenBtn" class="btn" type="button">STUDIO</button>
+        <button id="audioToggleBtn" class="btn" type="button">AUDIO: ON</button>
+        <button id="langToggleBtn" class="btn" type="button">EN: ENGLISH</button>
       </div>
     </header>
 
@@ -80,9 +84,9 @@
             <div class="avatar-frame">
               <img
                 id="startAvatarImg"
-                src="assets:avatar.JPG"
+                src="assets/expressions/intense.jpg"
                 alt="92"
-                onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 120 120%22><rect width=%22120%22 height=%22120%22 fill=%22%2309090c%22/><text x=%2260%22 y=%2272%22 text-anchor=%22middle%22 fill=%22%23f4f4f6%22 font-size=%2242%22 font-family=%22sans-serif%22 font-weight=%22700%22>92</text></svg>';}"
+                onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='assets:avatar.JPG';}else if(this.dataset.fb==='1'){this.dataset.fb='2';this.src='assets/avatar.JPG';}"
               />
             </div>
             <div class="char-name">92</div>
@@ -105,7 +109,8 @@
             <button id="beginChapterBtn" class="choice-item" type="button">
               <span class="ico" aria-hidden="true">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <path d="M5 12h14M13 5l7 7-7 7" />
+                  <circle cx="12" cy="12" r="3" />
+                  <path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7z" />
                 </svg>
               </span>
               <span>Begin Chapter</span>
@@ -121,9 +126,9 @@
             <div class="avatar-frame">
               <img
                 id="storyAvatarImg"
-                src="assets:avatar.JPG"
+                src="assets/expressions/intense.jpg"
                 alt="92"
-                onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 120 120%22><rect width=%22120%22 height=%22120%22 fill=%22%2309090c%22/><text x=%2260%22 y=%2272%22 text-anchor=%22middle%22 fill=%22%23f4f4f6%22 font-size=%2242%22 font-family=%22sans-serif%22 font-weight=%22700%22>92</text></svg>';}"
+                onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='assets:avatar.JPG';}else if(this.dataset.fb==='1'){this.dataset.fb='2';this.src='assets/avatar.JPG';}"
               />
             </div>
             <div class="char-name">92</div>
@@ -140,16 +145,18 @@
           <div id="choicesList" class="choices"></div>
 
           <div id="verdictBox" class="verdict-box" style="white-space: pre-line;">
-            Choose carefully. Nothing here goes unnoticed.
+            اختر بدقة؛ فكل كلمة هنا محسوبة عليك ولا تمر مرور الكرام.
           </div>
 
+          <div id="slipBanner" class="slip-banner" aria-live="polite"></div>
+
           <div class="story-actions">
-            <button id="nextBtn" class="action-btn primary" type="button" style="display:none;">CONTINUE</button>
-            <button id="restartBtn" class="action-btn" type="button">RESTART</button>
+            <button id="nextBtn" class="action-btn primary" type="button" style="display:none;">المشهد التالي</button>
+            <button id="restartBtn" class="action-btn" type="button">إعادة البدء</button>
           </div>
 
           <div class="side-footer">
-            <span id="footerMode">MODE: CALM</span>
+            <span id="footerMode">الحالة: هدوء حذر</span>
             <span id="footerScore">SCORE: 0</span>
           </div>
         </div>
@@ -162,9 +169,9 @@
             <div class="avatar-frame">
               <img
                 id="endAvatarImg"
-                src="assets:avatar.JPG"
+                src="assets/expressions/intense.jpg"
                 alt="92"
-                onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 120 120%22><rect width=%22120%22 height=%22120%22 fill=%22%2309090c%22/><text x=%2260%22 y=%2272%22 text-anchor=%22middle%22 fill=%22%23f4f4f6%22 font-size=%2242%22 font-family=%22sans-serif%22 font-weight=%22700%22>92</text></svg>';}"
+                onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='assets:avatar.JPG';}else if(this.dataset.fb==='1'){this.dataset.fb='2';this.src='assets/avatar.JPG';}"
               />
             </div>
             <div class="char-name">92</div>
@@ -172,8 +179,8 @@
           </div>
 
           <div class="eyebrow">92 // SESSION CLOSED</div>
-          <h2 id="endTitle" class="title-lg">92 HEARD EVERY CRACK IN YOUR GUARD</h2>
-          <p id="endSummary" class="lead">Score: 0/10 — Tension: 25% — Pulse: 78 BPM.</p>
+          <h2 id="endTitle" class="title-lg">92 سمعت كل شرخ في دفاعك</h2>
+          <p id="endSummary" class="lead">النتيجة: 0/10 — التوتر: 25% — النبض: 78 BPM.</p>
 
           <div class="meter-block expulsion-meter">
             <div class="meter-head">
@@ -186,7 +193,7 @@
           </div>
 
           <div id="expulsionTaunt" class="verdict-box alert expulsion-taunt-big" style="white-space: pre-line;">
-            EXPELLED. ALL THAT FAKE CONFIDENCE AND YOU STILL ENDED UP THROWN OUT LIKE TRASH. GET OUT.
+            طُردت. كل هذه الثقة المصطنعة وفي النهاية انتهى بك الأمر مطروحاً كالنفاية. اخرج.
           </div>
 
           <div class="end-actions">
@@ -256,13 +263,19 @@
       }
 
       try {
-        if (typeof renderHUD === "function") renderHUD();
+        if (typeof unlockAudioSafely === "function") unlockAudioSafely();
       } catch (_) {}
 
       try {
-        if (typeof AudioSystem !== "undefined" && AudioSystem && typeof AudioSystem.unlock === "function") {
-          AudioSystem.unlock();
+        if (typeof AudioSystem !== "undefined" && AudioSystem) {
+          if (typeof AudioSystem.unlock === "function") AudioSystem.unlock();
+          if (typeof AudioSystem.resume === "function") AudioSystem.resume();
+          if (typeof AudioSystem.play === "function") AudioSystem.play();
         }
+      } catch (_) {}
+
+      try {
+        if (typeof renderHUD === "function") renderHUD();
       } catch (_) {}
     }
   </script>
