@@ -6,8 +6,67 @@ const GameState = {
   wrath: false,
   answered: false,
   lang: "en",
-  answers: []
+  answers: [],
+  lastVerdict: "",
+  lastIsCorrect: null
 };
+
+const AR_DICT = {
+  "BIG EGO, FRAGILE NERVES": "غرورٌ صاخب وأعصابٌ هشة",
+  "CURATING YOUR OWN MYTH": "صناعة أسطورتك الخاصة",
+  "EXCUSE ON STANDBY": "الأعذار في وضع الاستعداد",
+  "SECRET SCOREKEEPER": "مراقب النتائج الخفي",
+  "SHARP TONGUE, GLASS JAW": "لسانٌ حاد وفكٌّ زجاجي",
+  "THE MASK": "القناع",
+  "ALONE IN THE DARK": "وحيداً في الظلام",
+  "NEEDING APPROVAL": "الحاجة إلى الاستحسان",
+  "Nothing gets under my skin that easily": "لا شيء يستفزني بهذه السهولة",
+  "I just don't waste energy reacting": "لا أهدر طاقتي في ردود الفعل",
+  "Yeah, it stings more than I let on": "نعم، يلسعني الأمر أكثر مما أُظهر",
+  "You're just trying to get a rise out of me": "أنت تحاول فقط إخراجي عن هدوئي",
+  "Everyone manages how they come across": "الجميع يتحكم في الطريقة التي يظهر بها",
+  "There's nothing fake about how I present myself": "لا يوجد شيء مزيف في الطريقة التي أُظهر نفسي بها",
+  "Yeah, I hide the messier parts of myself": "نعم، أُخفي الجوانب الفوضوية من نفسي",
+  "You're reading way too much into nothing": "أنت تبالغ في تفسير أشياء لا تعني شيئاً",
+  "Bad timing and bad luck happen to everyone": "سوء التوقيت والحظ يحدث للجميع",
+  "I had my reasons at the time": "كانت لديّ أسبابي في ذلك الوقت",
+  "Yeah, excuses keep me from looking like the fool": "نعم، الأعذار تمنعني من الظهور بمظهر الأحمق",
+  "You don't know the full picture": "أنت لا تعرف الصورة الكاملة",
+  "I don't compete with anyone": "أنا لا أتنافس مع أحد",
+  "I just notice things naturally": "أنا فقط ألاحظ الأمور بشكل طبيعي",
+  "Yeah, watching others get what I want bothers me": "نعم، رؤية الآخرين يحصلون على ما أريد يزعجني",
+  "That's a cheap shot": "هذه ضربة رخيصة",
+  "I'm fine when people are honest with me": "أكون بخير عندما يكون الناس صادقين معي",
+  "Tone matters just as much as honesty": "النبرة مهمة تماماً مثل الصدق",
+  "Yeah, I hate getting the same energy back": "نعم، أكره أن تُقابلني نفس الطاقة",
+  "You're just being antagonizing for sport": "أنت فقط تستفزني بدافع التسلية",
+  "Choose carefully. Every answer exposes what you try to hide.": "اختر بدقة؛ فكل كلمة هنا محسوبة عليك ولا تمر مرور الكرام.",
+  "Hit a nerve, didn't it? At least you admitted the knife is real.": "أصاب وتراً حساساً، أليس كذلك؟ على الأقل اعترفت أن النصل حقيقي.",
+  "PATHETIC LIE. You aren't alone in that dark—it's breathing in sync with your fear and waiting for you to break.": "كذبة بائسة. أنت لست وحدك في هذا الظلام؛ إنه يتنفس بتناغم مع خوفك وينتظر انكسارك."
+};
+
+function cleanLeadingDots(str) {
+  if (typeof str !== "string") return "";
+  return str
+    .replace(/^\s*\.\s*/gm, "")
+    .replace(/([.!؟\?…—\-])\s*\.\s*/g, "$1 ")
+    .trim();
+}
+
+function translateToArabicSmart(text) {
+  const cleaned = cleanLeadingDots(text);
+  if (!cleaned) return "";
+  if (AR_DICT[cleaned]) return AR_DICT[cleaned];
+
+  let out = cleaned;
+  const entries = Object.entries(AR_DICT).sort((a, b) => b[0].length - a[0].length);
+  for (const [en, ar] of entries) {
+    if (out.includes(en)) {
+      out = out.split(en).join(ar);
+    }
+  }
+  return cleanLeadingDots(out);
+}
 
 function safeCall(obj, method, ...args) {
   try {
@@ -40,10 +99,27 @@ function getChaptersList() {
 
 function getTextByLang(item, field) {
   if (!item) return "";
+  const raw =
+    GameState.lang === "ar"
+      ? item[`${field}_ar`] || item[`${field}Ar`] || item[field] || ""
+      : item[`${field}_en`] || item[`${field}En`] || item[field] || "";
+
+  const cleaned = cleanLeadingDots(raw);
   if (GameState.lang === "ar") {
-    return item[`${field}_ar`] || item[`${field}Ar`] || item[field] || "";
+    return translateToArabicSmart(cleaned);
   }
-  return item[`${field}_en`] || item[`${field}En`] || item[field] || "";
+  return cleaned;
+}
+
+function applyLangDirection() {
+  const isAr = GameState.lang === "ar";
+  document.documentElement.lang = isAr ? "ar" : "en";
+  document.documentElement.dir = isAr ? "rtl" : "ltr";
+
+  const langBtn = document.getElementById("langToggleBtn");
+  if (langBtn) {
+    langBtn.textContent = isAr ? "ENGLISH" : "العربية";
+  }
 }
 
 function showView(viewId) {
@@ -52,55 +128,75 @@ function showView(viewId) {
   if (el) el.classList.add("active");
 }
 
-function spawnReactionHearts(count = 10) {
+function spawnPinkSoftHearts(count = 10) {
   const container = document.getElementById("yandereHearts");
   if (!container) return;
 
+  const softSymbols = ["♡", "♥", "❥"];
+
   for (let i = 0; i < count; i += 1) {
     const heart = document.createElement("span");
-    heart.className = "floating-heart";
-    heart.textContent = i % 2 === 0 ? "♥" : "♡";
-    heart.style.left = `${Math.round(Math.random() * 92 + 4)}%`;
-    heart.style.bottom = `${Math.round(Math.random() * 25 + 5)}%`;
-    heart.style.fontSize = `${Math.round(Math.random() * 12 + 12)}px`;
-    heart.style.animationDuration = `${(Math.random() * 1.4 + 1.8).toFixed(2)}s`;
+    heart.className = "pink-soft-heart";
+    heart.textContent = softSymbols[i % softSymbols.length];
+
+    const leftPct = Math.round(Math.random() * 88 + 6);
+    const bottomPct = Math.round(Math.random() * 22 + 6);
+    const sizePx = Math.round(Math.random() * 8 + 13);
+    const durSec = (Math.random() * 1.1 + 2.2).toFixed(2);
+    const driftX = `${Math.round((Math.random() - 0.5) * 28)}px`;
+
+    heart.style.left = `${leftPct}%`;
+    heart.style.bottom = `${bottomPct}%`;
+    heart.style.fontSize = `${sizePx}px`;
+    heart.style.setProperty("--dur", `${durSec}s`);
+    heart.style.setProperty("--drift-x", driftX);
+
     container.appendChild(heart);
 
     window.setTimeout(() => {
       heart.remove();
-    }, 3200);
+    }, 3400);
   }
 }
 
-function triggerSensoryHit(isSevere = false) {
-  document.body.classList.remove("reaction-hit");
-  void document.body.offsetWidth;
-  document.body.classList.add("reaction-hit");
-  window.setTimeout(() => {
-    document.body.classList.remove("reaction-hit");
-  }, 340);
-
-  const smear = document.getElementById("bloodSmear");
-  if (smear) {
-    smear.classList.remove("active");
-    void smear.offsetWidth;
-    smear.classList.add("active");
+function triggerSensoryHit(isWrong = false) {
+  if (isWrong) {
+    document.body.classList.remove("wrong-red-pulse");
+    void document.body.offsetWidth;
+    document.body.classList.add("wrong-red-pulse");
     window.setTimeout(() => {
+      document.body.classList.remove("wrong-red-pulse");
+    }, 850);
+
+    const smear = document.getElementById("bloodSmear");
+    if (smear) {
       smear.classList.remove("active");
-    }, isSevere ? 900 : 550);
+      void smear.offsetWidth;
+      smear.classList.add("active");
+      window.setTimeout(() => {
+        smear.classList.remove("active");
+      }, 1520);
+    }
+  } else {
+    document.body.classList.remove("reaction-hit");
+    void document.body.offsetWidth;
+    document.body.classList.add("reaction-hit");
+    window.setTimeout(() => {
+      document.body.classList.remove("reaction-hit");
+    }, 380);
+
+    spawnPinkSoftHearts(10);
   }
 
-  spawnReactionHearts(isSevere ? 16 : 9);
-
   if (typeof Atmosphere !== "undefined") {
-    safeCall(Atmosphere, "shake", document.getElementById("storyCard"), 240);
+    safeCall(Atmosphere, "shake", document.getElementById("storyCard"), isWrong ? 220 : 120);
     safeCall(Atmosphere, "pulseTension", GameState.tension);
   }
 }
 
 function updateHeartsRow() {
   const t = Number(GameState.tension) || 0;
-  const hearts = t >= 85 ? "♥" : t >= 55 ? "♥ ♥" : "♥ ♥ ♥";
+  const hearts = t >= 85 ? "❥" : t >= 55 ? "❥ ❥" : "❥ ❥ ❥";
   document.querySelectorAll(".hearts-row").forEach((row) => {
     row.textContent = hearts;
   });
@@ -110,6 +206,7 @@ function renderHUD() {
   const t = Math.max(0, Math.min(100, Number(GameState.tension) || 0));
   const bpm = Math.max(55, Math.min(195, Number(GameState.bpm) || 78));
   const isWrath = Boolean(GameState.wrath || t >= 70);
+  const isAr = GameState.lang === "ar";
 
   const tensionChip = document.getElementById("tensionChip");
   const pulseChip = document.getElementById("pulseChip");
@@ -118,14 +215,22 @@ function renderHUD() {
   const tensionBar = document.getElementById("tensionBar");
   const footerMode = document.getElementById("footerMode");
   const footerScore = document.getElementById("footerScore");
+  const restartBtn = document.getElementById("restartBtn");
+  const nextBtn = document.getElementById("nextBtn");
 
   if (tensionChip) tensionChip.textContent = `TENSION: ${t}%`;
   if (pulseChip) pulseChip.textContent = `PULSE: ${bpm} BPM`;
   if (audioStateChip) audioStateChip.textContent = isWrath ? "AUDIO: HUM WRATH" : "AUDIO: AMBIENT";
   if (startTensionLabel) startTensionLabel.textContent = `${t}%`;
   if (tensionBar) tensionBar.style.width = `${t}%`;
-  if (footerMode) footerMode.textContent = isWrath ? "STATE: WRATH" : "STATE: CALM";
+  if (footerMode) {
+    footerMode.textContent = isAr
+      ? (isWrath ? "الحالة: احتدام" : "الحالة: هدوء")
+      : (isWrath ? "STATE: WRATH" : "STATE: CALM");
+  }
   if (footerScore) footerScore.textContent = `SCORE: ${GameState.score}`;
+  if (restartBtn) restartBtn.textContent = isAr ? "إعادة البدء" : "RESTART";
+  if (nextBtn) nextBtn.textContent = isAr ? "الفصل التالي" : "NEXT CHAPTER";
 
   updateHeartsRow();
 
@@ -148,9 +253,13 @@ function renderScene() {
   }
 
   GameState.answered = false;
+  GameState.lastVerdict = "";
+  GameState.lastIsCorrect = null;
+
   const ch = chapters[GameState.index];
   const padded = String(GameState.index + 1).padStart(2, "0");
   const totalPadded = String(chapters.length).padStart(2, "0");
+  const isAr = GameState.lang === "ar";
 
   const eyebrowEl = document.getElementById("chapterEyebrow");
   const titleEl = document.getElementById("sceneTitle");
@@ -160,26 +269,31 @@ function renderScene() {
   const nextBtn = document.getElementById("nextBtn");
 
   const chapterHeading = getTextByLang(ch, "chapter") || getTextByLang(ch, "eyebrow") || `CHAPTER ${padded}`;
-  const sceneTitleText = getTextByLang(ch, "title") || `// SCENE ${padded}`;
+  const sceneTitleText = getTextByLang(ch, "title") || `CHAPTER ${padded}`;
   const scenePromptText = getTextByLang(ch, "prompt") || "";
 
-  if (eyebrowEl) eyebrowEl.textContent = `CHAPTER ${padded} // ${chapterHeading}`;
+  if (eyebrowEl) {
+    eyebrowEl.textContent = isAr
+      ? `الفصل ${padded} / ${totalPadded} // ${chapterHeading}`
+      : `CHAPTER ${padded} // ${chapterHeading}`;
+  }
   if (titleEl) titleEl.textContent = sceneTitleText;
   if (promptEl) promptEl.textContent = scenePromptText;
 
   if (verdictBox) {
     verdictBox.classList.remove("alert");
-    const forecast =
+    const rawForecast =
       (typeof DreadSystem !== "undefined" &&
         (safeCall(DreadSystem, "getForecast", ch, GameState) ||
           safeCall(DreadSystem, "buildForecast", ch, GameState))) ||
       "Choose carefully. Every answer exposes what you try to hide.";
-    verdictBox.textContent = forecast;
+    const cleanedForecast = cleanLeadingDots(rawForecast);
+    verdictBox.textContent = isAr ? translateToArabicSmart(cleanedForecast) : cleanedForecast;
   }
 
   if (nextBtn) {
     nextBtn.style.display = "none";
-    nextBtn.textContent = "NEXT CHAPTER";
+    nextBtn.textContent = isAr ? "الفصل التالي" : "NEXT CHAPTER";
   }
 
   if (choicesList) {
@@ -229,6 +343,7 @@ function selectAnswer(idx, btn) {
   const choices = Array.isArray(ch.choices) ? ch.choices : [];
   const chosen = choices[idx] || {};
   const isCorrect = Boolean(chosen.isCorrect);
+  const isAr = GameState.lang === "ar";
 
   document.querySelectorAll("#choicesList .choice-item").forEach((b) => {
     b.disabled = true;
@@ -271,24 +386,28 @@ function selectAnswer(idx, btn) {
     });
   }
 
+  const verdict =
+    (typeof Verdicts !== "undefined" &&
+      (safeCall(Verdicts, "build", ch, chosen, GameState) ||
+        safeCall(Verdicts, "getVerdict", ch, chosen, GameState))) ||
+    "";
+  const mirror =
+    (typeof MirrorSystem !== "undefined" &&
+      (safeCall(MirrorSystem, "getReaction", record, GameState) ||
+        safeCall(MirrorSystem, "buildReaction", record, GameState))) ||
+    "";
+
+  const fallback = isCorrect
+    ? "Hit a nerve, didn't it? At least you admitted the knife is real."
+    : "PATHETIC LIE. You aren't alone in that dark—it's breathing in sync with your fear and waiting for you to break.";
+
+  const combinedRaw = cleanLeadingDots([verdict, mirror].filter(Boolean).join("\n\n") || fallback);
+  GameState.lastVerdict = combinedRaw;
+  GameState.lastIsCorrect = isCorrect;
+
   const verdictBox = document.getElementById("verdictBox");
   if (verdictBox) {
-    const verdict =
-      (typeof Verdicts !== "undefined" &&
-        (safeCall(Verdicts, "build", ch, chosen, GameState) ||
-          safeCall(Verdicts, "getVerdict", ch, chosen, GameState))) ||
-      "";
-    const mirror =
-      (typeof MirrorSystem !== "undefined" &&
-        (safeCall(MirrorSystem, "getReaction", record, GameState) ||
-          safeCall(MirrorSystem, "buildReaction", record, GameState))) ||
-      "";
-
-    const fallback = isCorrect
-      ? "Hit a nerve, didn't it? At least you admitted the knife is real."
-      : "PATHETIC LIE. You aren't alone in that dark—it's breathing in sync with your fear and waiting for you to break.";
-
-    verdictBox.textContent = [verdict, mirror].filter(Boolean).join("\n\n") || fallback;
+    verdictBox.textContent = isAr ? translateToArabicSmart(combinedRaw) : combinedRaw;
     verdictBox.classList.toggle("alert", !isCorrect);
   }
 
@@ -316,6 +435,7 @@ function showEndScreen() {
   const chapters = getChaptersList();
   const total = chapters.length || 10;
   const score = GameState.score;
+  const isAr = GameState.lang === "ar";
   const expulsionPct = Math.max(0, Math.min(100, Math.round(((total - score) / total) * 100)));
 
   const endTitle = document.getElementById("endTitle");
@@ -325,13 +445,14 @@ function showEndScreen() {
   const expulsionTaunt = document.getElementById("expulsionTaunt");
 
   if (endTitle) {
-    endTitle.textContent =
-      score >= Math.ceil(total * 0.6)
-        ? "92 BARELY HAD TO RAISE HER VOICE"
-        : "92 HEARD EVERY CRACK IN YOUR GUARD";
+    endTitle.textContent = isAr
+      ? (score >= Math.ceil(total * 0.6) ? "92 بالكاد رفعت صوتها أمامك" : "92 سمعت كل شرخ في دفاعك")
+      : (score >= Math.ceil(total * 0.6) ? "92 BARELY HAD TO RAISE HER VOICE" : "92 HEARD EVERY CRACK IN YOUR GUARD");
   }
   if (endSummary) {
-    endSummary.textContent = `Score: ${score}/${total} — Tension: ${GameState.tension}% — Pulse: ${GameState.bpm} BPM.`;
+    endSummary.textContent = isAr
+      ? `النتيجة: ${score}/${total} — التوتر: ${GameState.tension}% — النبض: ${GameState.bpm} BPM.`
+      : `Score: ${score}/${total} — Tension: ${GameState.tension}% — Pulse: ${GameState.bpm} BPM.`;
   }
   if (expulsionValue) {
     expulsionValue.textContent =
@@ -343,8 +464,12 @@ function showEndScreen() {
   if (expulsionTaunt) {
     expulsionTaunt.textContent =
       expulsionPct >= 50
-        ? "EXPELLED. ALL THAT FAKE CONFIDENCE AND YOU STILL ENDED UP THROWN OUT LIKE TRASH. GET OUT."
-        : "YOU SURVIVED THIS ROUND. DON'T MISTAKE SURVIVAL FOR SAFETY.";
+        ? (isAr
+            ? "طُردت. كل هذه الثقة المصطنعة وفي النهاية انتهى بك الأمر مطروحاً كالنفاية. اخرج."
+            : "EXPELLED. ALL THAT FAKE CONFIDENCE AND YOU STILL ENDED UP THROWN OUT LIKE TRASH. GET OUT.")
+        : (isAr
+            ? "نجوت في هذه الجولة. لا تخلط بين النجاة والأمان."
+            : "YOU SURVIVED THIS ROUND. DON'T MISTAKE SURVIVAL FOR SAFETY.");
   }
 
   showView("view-end");
@@ -363,11 +488,74 @@ function resetGameState() {
   GameState.wrath = false;
   GameState.answered = false;
   GameState.answers = [];
+  GameState.lastVerdict = "";
+  GameState.lastIsCorrect = null;
 
   if (typeof MirrorSystem !== "undefined") safeCall(MirrorSystem, "reset");
   if (typeof ExpressionEngine !== "undefined") safeCall(ExpressionEngine, "reset");
 
   renderHUD();
+}
+
+function refreshActiveLanguage() {
+  applyLangDirection();
+  const storyActive = document.getElementById("view-story")?.classList.contains("active");
+  const endActive = document.getElementById("view-end")?.classList.contains("active");
+
+  if (storyActive) {
+    const chapters = getChaptersList();
+    const ch = chapters[GameState.index];
+    if (!ch) return;
+
+    const padded = String(GameState.index + 1).padStart(2, "0");
+    const totalPadded = String(chapters.length).padStart(2, "0");
+    const isAr = GameState.lang === "ar";
+
+    const eyebrowEl = document.getElementById("chapterEyebrow");
+    const titleEl = document.getElementById("sceneTitle");
+    const promptEl = document.getElementById("scenePrompt");
+    const verdictBox = document.getElementById("verdictBox");
+
+    const chapterHeading = getTextByLang(ch, "chapter") || getTextByLang(ch, "eyebrow") || `CHAPTER ${padded}`;
+    if (eyebrowEl) {
+      eyebrowEl.textContent = isAr
+        ? `الفصل ${padded} / ${totalPadded} // ${chapterHeading}`
+        : `CHAPTER ${padded} // ${chapterHeading}`;
+    }
+    if (titleEl) titleEl.textContent = getTextByLang(ch, "title");
+    if (promptEl) promptEl.textContent = getTextByLang(ch, "prompt");
+
+    const choiceButtons = Array.from(document.querySelectorAll("#choicesList .choice-item"));
+    const choices = Array.isArray(ch.choices) ? ch.choices : [];
+    choiceButtons.forEach((btn, idx) => {
+      const span = btn.querySelector("span:last-child");
+      if (span && choices[idx]) {
+        span.textContent = getTextByLang(choices[idx], "label");
+      }
+    });
+
+    if (verdictBox) {
+      if (GameState.answered && GameState.lastVerdict) {
+        verdictBox.textContent = isAr
+          ? translateToArabicSmart(GameState.lastVerdict)
+          : GameState.lastVerdict;
+      } else {
+        const rawForecast =
+          (typeof DreadSystem !== "undefined" &&
+            (safeCall(DreadSystem, "getForecast", ch, GameState) ||
+              safeCall(DreadSystem, "buildForecast", ch, GameState))) ||
+          "Choose carefully. Every answer exposes what you try to hide.";
+        const cleanedForecast = cleanLeadingDots(rawForecast);
+        verdictBox.textContent = isAr ? translateToArabicSmart(cleanedForecast) : cleanedForecast;
+      }
+    }
+
+    renderHUD();
+  } else if (endActive) {
+    showEndScreen();
+  } else {
+    renderHUD();
+  }
 }
 
 function bindUIEvents() {
@@ -460,21 +648,13 @@ function bindUIEvents() {
     langToggleBtn.addEventListener("click", () => {
       unlockAudioSafely();
       GameState.lang = GameState.lang === "en" ? "ar" : "en";
-      document.documentElement.lang = GameState.lang;
-      document.documentElement.dir = GameState.lang === "ar" ? "rtl" : "ltr";
-      langToggleBtn.textContent = GameState.lang === "en" ? "العربية" : "ENGLISH";
-      if (document.getElementById("view-story")?.classList.contains("active")) {
-        renderScene();
-      } else if (document.getElementById("view-end")?.classList.contains("active")) {
-        showEndScreen();
-      } else {
-        renderHUD();
-      }
+      refreshActiveLanguage();
     });
   }
 }
 
 document.addEventListener("DOMContentLoaded", () => {
+  applyLangDirection();
   bindUIEvents();
   renderHUD();
 });
