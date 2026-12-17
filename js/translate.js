@@ -1,384 +1,188 @@
-const TranslationSystem = (() => {
-  const STORAGE_KEY = "game92_lang";
-  let currentLang = "en";
-
+const Translate = (() => {
   const UI_STRINGS = {
     en: {
       langBtn: "العربية",
-      enterSub: "WELCOME, STRANGER... ALREADY PLAYING TO LOSE?",
+      audioOn: "AUDIO: ON",
+      audioOff: "AUDIO: OFF",
+      studioBtn: "STUDIO",
+      closeBtn: "CLOSE",
+      enterSub: "WELCOME, STRANGER... ALREADY PLAYING TO LOSE",
+      enterBtn: "ENTER",
       enterHint: "Tap ENTER if you think you can handle it",
-      startLead: "Ten questions stand between you and the end of this chapter. Every answer leaves a trace.",
+      startLead: "Ten chapters stand between you and the end. Every answer leaves a trace.",
       beginChapter: "Begin Chapter",
-      verdictDefault: "Choose carefully. Nothing here goes unnoticed.",
-      nextBtn: "CONTINUE",
-      restartBtn: "RESTART",
-      playAgainBtn: "PLAY CHAPTERS AGAIN",
-      backEnterBtn: "BACK TO ENTER",
-      openStudioEndBtn: "EDIT IN STUDIO",
-      endTitle: "92 HEARD EVERY CRACK IN YOUR GUARD",
-      expulsionLabel: "EXPULSION INDEX",
-      sessionClosed: "92 // SESSION CLOSED",
-      modeCalm: "MODE: CALM",
-      modeWrath: "MODE: WRATH"
+      nextScene: "CONTINUE",
+      nextChapter: "NEXT CHAPTER",
+      restart: "RESTART",
+      playAgain: "PLAY AGAIN",
+      backEnter: "BACK TO ENTER",
+      editStudio: "EDIT IN STUDIO",
+      stateCalm: "STATE: CALM",
+      stateWrath: "STATE: WRATH",
+      defaultVerdict: "Choose carefully. Every answer exposes what you try to hide.",
+      endTitleHigh: "92 BARELY HAD TO RAISE HER VOICE",
+      endTitleLow: "92 HEARD EVERY CRACK IN YOUR GUARD",
+      endExpelled: "EXPELLED. YOU CAME IN ACTING LIKE YOU HAD SOMETHING TO PROVE AND WALKED OUT SMALLER. GET OUT.",
+      endContained: "YOU SURVIVED THIS ROUND. DON'T MISTAKE SURVIVAL FOR SAFETY."
     },
     ar: {
       langBtn: "ENGLISH",
-      enterSub: "أهلاً بك أيها الغريب؛ أتظن أنك دخلت لتنتصر؟",
-      enterHint: "اضغط ENTER إن كنت تظن أنك تقوى على المواجهة",
-      startLead: "عشرة أسئلة تفصلك عن نهاية هذا الفصل، وكل إجابة تترك أثراً يفضحك.",
-      beginChapter: "ابدأ المواجهة",
-      verdictDefault: "اختر؛ وكل ما ستختاره سيكشف كم تحاول أن تبدو أقوى مما أنت عليه.",
-      nextBtn: "المشهد التالي",
-      restartBtn: "إعادة البدء",
-      playAgainBtn: "أعد اللعب من جديد",
-      backEnterBtn: "العودة للبداية",
-      openStudioEndBtn: "تعديل في الاستوديو",
-      endTitle: "سمعت ٩٢ كل تصدّع في قناعك",
-      expulsionLabel: "مؤشر الطرد والانكشاف",
-      sessionClosed: "٩٢ // أُغلقت الجلسة",
-      modeCalm: "الحالة: هدوء حذر",
-      modeWrath: "الحالة: احتدام وغضب"
+      audioOn: "الصوت: يعمل",
+      audioOff: "الصوت: متوقف",
+      studioBtn: "الاستوديو",
+      closeBtn: "إغلاق",
+      enterSub: "أهلاً بك أيها الغريب... أنت تلعب لتخسر منذ البداية",
+      enterBtn: "دخول",
+      enterHint: "اضغط دخول إذا كنت تظن أنك قادر على تحمّل الأمر",
+      startLead: "عشرة فصول تفصلك عن النهاية، وكل إجابة تترك أثراً.",
+      beginChapter: "ابدأ الفصل",
+      nextScene: "متابعة",
+      nextChapter: "الفصل التالي",
+      restart: "إعادة البدء",
+      playAgain: "العب مجدداً",
+      backEnter: "العودة للبداية",
+      editStudio: "تعديل في الاستوديو",
+      stateCalm: "الحالة: هدوء",
+      stateWrath: "الحالة: احتدام",
+      defaultVerdict: "اختر بدقة؛ فكل كلمة هنا محسوبة عليك ولا تمر مرور الكرام.",
+      endTitleHigh: "92 بالكاد رفعت صوتها أمامك",
+      endTitleLow: "92 سمعت كل شرخ في دفاعك",
+      endExpelled: "طُردت. دخلت وكأن لديك شيئاً تثبته وخرجت وأنت أصغر مما كنت. اخرج.",
+      endContained: "نجوت في هذه الجولة. لا تخلط بين النجاة والأمان."
     }
   };
 
-  const CHAPTER_AR = {
-    1: {
-      title: "غرورٌ صاخب وأعصابٌ هشة",
-      prompt: "تبدو متماسكاً ومنيعاً في الظاهر، ومع ذلك يشدّك أول تعليق حاد وتنقبض ملامحك. لماذا تجتهد لتبدو غير متأثر بينما من الواضح أنك تحسب كل كلمة؟",
-      choices: [
-        {
-          label: "لا شيء يستفزني بهذه السهولة.",
-          roast: "طريف كيف يقول «لا شيء يستفزني» من انقبض فكّه للتو؛ كل وخزة تصيبك بوضوح."
-        },
-        {
-          label: "لا أُهدر طاقتي في ردود الفعل.",
-          roast: "أنت لا «توفّر طاقتك»؛ بل تتجمّد لأنك لا تريد أن يرى أحد مدى ارتباكك."
-        },
-        {
-          label: "نعم، يلسعني الأمر أكثر مما أُظهر.",
-          roast: "أخيراً سقطت مسرحية الصلابة؛ يلسعك، ويزعجك أن يلمح أحد ذلك."
-        },
-        {
-          label: "أنت تحاول فقط إخراجي عن هدوئي.",
-          roast: "وها قد خرجت عن هدوئك بسهولة؛ أسهل مما توقعت."
-        }
-      ],
-      rightLine: "انظر كم يسقط تاج «اللامبالاة» بسرعة بمجرد أن تعترف بأن الأمر أصابك.",
-      wrongLine: "تمثيل أنك لا تشعر بالوخز وأنت تغلي من الداخل أمرٌ بائس؛ قناعك مكشوف."
-    },
-    2: {
-      title: "تلميع الصورة خوفاً من الحقيقة",
-      prompt: "تُلمّع كل كلمة وزاوية كأنك تحرس سمعةً هشة؛ تخشى أنه لو رأى أحد حقيقتك الفوضوية العادية خلف الستار لانكشف كل شيء.",
-      choices: [
-        {
-          label: "الجميع يحرص على مظهره أمام الآخرين.",
-          roast: "الجميع يرتّب قليلاً، أما أنت فتقيم حملة دعائية كاملة لتخفي كم هو عادي ما خلفها."
-        },
-        {
-          label: "لا يوجد أي تصنّع في الطريقة التي أظهر بها.",
-          roast: "طبعاً؛ ولهذا تبدو كل جملة كأنها محسوبة بالمليمتر؛ تحكم كامل بلا عفوية."
-        },
-        {
-          label: "نعم، أُخفي الجوانب الفوضوية من نفسي.",
-          roast: "لأن النسخة بلا تنقيح لا تبدو مبهرةً كما في القصة التي تروّجها."
-        },
-        {
-          label: "أنت تبالغ في تحليل أشياء لا تعني شيئاً.",
-          roast: "لو لم تكن تعني شيئاً لما بدوت متلهفاً بهذا الشكل لإغلاق الموضوع."
-        }
-      ],
-      rightLine: "إخفاء الجوانب المربكة حتى لا تُرى الشقوق؛ حماية للنفس متنكرة في هيئة «المعايير».",
-      wrongLine: "الدفاع عن صورة مُعدّة بعناية وكأنها عفوية خالصة أمرٌ مضحك؛ الخيوط واضحة."
-    },
-    3: {
-      title: "عذرٌ جاهز في كل منعطف",
-      prompt: "كلما انزلقت الأمور أو تعثرت، كان عذرك جاهزاً قبل أن يهدأ الغبار؛ أي شيء كي تبقى صورتك نظيفةً بلا شائبة.",
-      choices: [
-        {
-          label: "سوء التوقيت والحظ يحدث للجميع.",
-          roast: "عجيب كيف يظهر سوء الحظ دائماً بعد نقاط عمياءك مباشرة؛ توقيتٌ مريح جداً."
-        },
-        {
-          label: "كانت لي أسبابي في ذلك الوقت.",
-          roast: "«كانت لي أسبابي»؛ العبارة المفضلة لتبرير قراراتٍ متسرعة بعد وقوعها."
-        },
-        {
-          label: "نعم، الأعذار تمنعني من أن أبدو أحمق.",
-          roast: "إصابة مباشرة؛ تفضّل ليّ الواقع على الاعتراف بأنك تعثرت بنفسك."
-        },
-        {
-          label: "أنت لا تملك الصورة الكاملة.",
-          roast: "لا أحتاج عرضاً كاملاً لأرى شخصاً يتهرب من المرآة."
-        }
-      ],
-      rightLine: "الاعتراف بأن الأعذار موجودة لحمايتك من أن تبدو أحمق؛ حتى والاعتراف يبدو محرجاً.",
-      wrongLine: "إلقاء اللوم على التوقيت وعلى كل شيء كي يبقى غرورك نظيفاً أمرٌ ضعيف؛ واجه خطأك."
-    },
-    4: {
-      title: "إحصاء النقاط في الظل",
-      prompt: "تتظاهر بأنك فوق المقارنات، ومع ذلك تراقب من يُمدح، ومن يتقدم، ومن يخطف الأنظار؛ تحسبها بدقة في الخفاء.",
-      choices: [
-        {
-          label: "أنا لا أنافس أحداً.",
-          roast: "من لا ينافس لا يلتقط كل تفصيل يخص من سبقه."
-        },
-        {
-          label: "ألاحظ الأمور بطبيعتي فقط.",
-          roast: "غريب كيف «تلاحظ» بالضبط الأشياء التي تلسع كبرياءك."
-        },
-        {
-          label: "نعم، يضايقني أن ينال غيري ما أريده.",
-          roast: "هذا هو الوتر الحقيقي؛ رؤية غيرك يظفر بما تشتهيه تؤلمك."
-        },
-        {
-          label: "هذه ضربة رخيصة.",
-          roast: "لا تبدو رخيصة إلا لأنها وقعت مباشرةً على موضع الألم."
-        }
-      ],
-      rightLine: "الاعتراف بأن رؤية غيرك يحصل على ما تريده يضايقك أمرٌ قبيح، لكنه أصدق من ادعاء العمى.",
-      wrongLine: "ادعاء أنك لا تقارن نفسك بينما تحصيها بصمت إنكارٌ مكشوف."
-    },
-    5: {
-      title: "لسانٌ حاد وفكٌّ زجاجي",
-      prompt: "تطلق الملاحظات الحادة بسهولة، وما إن يضع أحد المرآة أمامك حتى يصبح الكلام «قاسياً جداً» أو «غير منصف».",
-      choices: [
-        {
-          label: "أتقبل أن يكون الناس صريحين معي.",
-          roast: "تقول إنك تتقبل، ونبرتك تتصلّب فوراً حين يدور الضوء نحوك."
-        },
-        {
-          label: "النبرة مهمة بقدر الصراحة.",
-          roast: "طريف كيف تصبح «النبرة» مشكلةً فقط حين تعود إليك بعيوبك."
-        },
-        {
-          label: "نعم، أكره أن تُردّ إليّ النبرة ذاتها.",
-          roast: "قاسٍ حين تعطي، وهشّ حين تستقبل؛ مشهدٌ مألوف."
-        },
-        {
-          label: "أنت تتعمد الاستفزاز للتسلية فقط.",
-          roast: "وأنت تجعل الأمر بلا مجهود؛ استمر."
-        }
-      ],
-      rightLine: "كراهية أن تُردّ إليك النبرة التي تطلقها تكشف مدى هشاشة ذلك المظهر «الصلب».",
-      wrongLine: "إلقاء دروس في «النبرة» ساعة يُردّ عليك أمرٌ بائس؛ تحمّل ما توزّعه."
-    },
-    6: {
-      title: "تحريك المرمى عند الانحصار",
-      prompt: "حين يُواجهك كلامك، يصبح الرد فجأة «لم أقصد هذا» أو «أنت فهمت خطأ»؛ أي شيء للتملص ساعة تضيق الزاوية.",
-      choices: [
-        {
-          label: "كثيراً ما يُحرّف الناس كلامي.",
-          roast: "إذا «حرّف الجميع» كلامك فور انحصارك فربما المشكلة ليست في كلامك؛ بل في خطة هروبك."
-        },
-        {
-          label: "توضيح القصد ليس تراجعاً.",
-          roast: "عجيب كيف لا يأتي «التوضيح» إلا حين لا تخدمك جملتك الأولى."
-        },
-        {
-          label: "نعم، أُعيد صياغة كلامي حين أُحاصر.",
-          roast: "انكشفت في منتصف الالتفاف؛ إعادة الصياغة مجرد إسعاف لصورتك."
-        },
-        {
-          label: "أنت تتصيد كل عبارة.",
-          roast: "إعادة كلامك ليست تصيّداً؛ هي فقط مزعجة لحكايتك."
-        }
-      ],
-      rightLine: "إعادة صياغة كلامك فور انحصارك تكشف كم تكره أن تُثبّت في مكانك.",
-      wrongLine: "ادعاء أنك فُهمت خطأ كلما انكشفت حيلة مكشوفة وضعيفة."
-    },
-    7: {
-      title: "انسحابٌ مريح باسم «السلام»",
-      prompt: "تسمّيه «حمايةً لسلامي النفسي» أو «تجاوزاً» كلما ثقلت المواجهة؛ والمصادفة أن «السلام» يحضر دائماً قبل المحاسبة.",
-      choices: [
-        {
-          label: "حماية سلامي النفسي ليست جريمة.",
-          roast: "ليست جريمة؛ بل كلمة مريحة جداً حين لا تريد مواجهة حقيقة مزعجة."
-        },
-        {
-          label: "أختار أين أضع طاقتي.",
-          roast: "تضع طاقة كبيرة في الدفاع عن نفسك؛ إلا حين يتطلب الأمر الاعتراف بنقص."
-        },
-        {
-          label: "نعم، أنسحب حين تصبح الأمور مزعجة.",
-          roast: "أخيراً أزلت غطاء «الراحة النفسية»؛ الانسحاب يظل انسحاباً."
-        },
-        {
-          label: "أنت لا تعلم ما أتحمله.",
-          roast: "عبارة «أنت لا تعلم» كدرع صارت قديمة ومستهلكة."
-        }
-      ],
-      rightLine: "الانسحاب فور ثقل الموقف وتسميته «سلاماً» أمرٌ يدركه الجميع.",
-      wrongLine: "الاختباء وراء «الطاقة» و«السلام» كلما ارتفع الضغط يبدو كفرار لا أكثر."
-    },
-    8: {
-      title: "قناعاتٌ مرنة حسب الكلفة",
-      prompt: "تتحدث بفخامة عن الوفاء والصدق والقناعات، حتى يكلفك التمسك بها راحةً أو مكانة؛ عندها يصبح الأمر «معقداً» فجأة.",
-      choices: [
-        {
-          label: "الواقع نادراً ما يكون أبيض أو أسود.",
-          roast: "«معقد» هي الطريقة التي تُجمّل بها إسقاط مبادئك حين تصبح غير مريحة."
-        },
-        {
-          label: "أبقى وفياً لما يهمني فعلاً.",
-          roast: "و«ما يهمك» يتغيّر بيسرٍ كلما أصبحت راحتك على المحك."
-        },
-        {
-          label: "نعم، يلين وفائي حين يكلّفني شيئاً.",
-          roast: "صراحة متأخرة: لقناعاتك تسعيرة، وأنت تعلم ذلك."
-        },
-        {
-          label: "أنت تبسّط الأمور أكثر من اللازم.",
-          roast: "إلباسها ثوب «التعقيد» لا يمحو ازدواجية المعايير."
-        }
-      ],
-      rightLine: "القناعات التي تنحني أول ما يظهر الثمن ليست قناعات؛ بل مصلحة.",
-      wrongLine: "تغليف المصلحة بـ«التعقيد» لا ينطلي على من يراقب."
-    },
-    9: {
-      title: "خوفٌ من أن تكون منسياً",
-      prompt: "في العمق، خوفك الحقيقي ليس الفشل؛ بل أن تكون عادياً، مهملاً، وقابلاً للاستبدال؛ فتُضخّم حدّتك محاولاً أن تبدو منيعاً.",
-      choices: [
-        {
-          label: "لا يهمني أن أكون لافتاً.",
-          roast: "لو لم يهمك أن تكون لافتاً لما بذلت كل هذا الجهد لتبدو غامضاً وحاداً."
-        },
-        {
-          label: "أنا واثق بنفسي فحسب.",
-          roast: "الثقة الحقيقية لا تحتاج كل هذا الاستعراض أو الحدّة لتظل قائمة."
-        },
-        {
-          label: "نعم، يقلقني أن أكون منسياً أو عادياً.",
-          roast: "وأن تركض بهذا الشكل كي لا تبدو عادياً هو أكثر شيء عادي فيك."
-        },
-        {
-          label: "هذا مجرد إسقاط منك.",
-          roast: "ترديد «إسقاط» كلما أُصيب وتر صار مملاً."
-        }
-      ],
-      rightLine: "خشية أن تُنسى مع محاولة مفرطة لتبدو منيعاً؛ المفارقة تفضح نفسها.",
-      wrongLine: "رفع نبرة الاستعلاء لإخفاء الخوف من أن تكون عادياً لا يجعلك نادراً."
-    },
-    10: {
-      title: "لا شيء بقي ليُخفى",
-      prompt: "عشر جولات من الاستعراض والأعذار والدخان، وكل زاوية قُرئت بوضوح؛ انظر إلى ما تبقى حين يتوقف التمثيل عن العمل.",
-      choices: [
-        {
-          label: "لا شيء هنا يغيّر من أنا.",
-          roast: "بالطبع لا يغيّر؛ فالإنكار هو الذي يُبقي غرورك على قيد الحياة."
-        },
-        {
-          label: "أنت فقط لوّيت كل إجابة لتناسب كلامك.",
-          roast: "لم أحتج لليّ أي شيء؛ أنت من قدّم كل خيط بيدك."
-        },
-        {
-          label: "نعم، رفعت واجهة لأخفي نقاط ضعفي.",
-          roast: "أسقطت الواجهة عند خط النهاية، وخرجت مكشوفاً على كل حال."
-        },
-        {
-          label: "اكتفيت من هذه اللعبة.",
-          roast: "انسحابك لا يمحو أنك قُرئت من أولك إلى آخرك."
-        }
-      ],
-      rightLine: "الاعتراف بأن الواجهة كانت لإخفاء نقاط ضعفك؛ حتى في النهاية الشقوق واضحة.",
-      wrongLine: "عشر جولات من المراوغة لتنتهي مكشوفاً بالكامل؛ انتهى العرض."
+  function cleanText(str) {
+    if (typeof str !== "string") return "";
+    return str
+      .split("\n")
+      .map((line) =>
+        line
+          .replace(/^\s*\.+\s*/g, "")
+          .replace(/\s+\.+(\s|$)/g, "$1")
+          .replace(/([A-Za-z\u0600-\u06FF])\s+\.([A-Za-z\u0600-\u06FF])/g, "$1. $2")
+          .trim()
+      )
+      .filter(Boolean)
+      .join("\n");
+  }
+
+  function getLang(lang) {
+    return lang === "ar" ? "ar" : "en";
+  }
+
+  function ui(key, lang = "en") {
+    const active = getLang(lang);
+    const dict = UI_STRINGS[active] || UI_STRINGS.en;
+    return cleanText(dict[key] || UI_STRINGS.en[key] || "");
+  }
+
+  function field(obj, baseKey, lang = "en") {
+    if (!obj || typeof obj !== "object") return "";
+    const active = getLang(lang);
+    const arVal = obj[`${baseKey}_ar`] || obj[`${baseKey}Ar`];
+    const enVal = obj[`${baseKey}_en`] || obj[`${baseKey}En`];
+    const fallback = obj[baseKey];
+
+    if (active === "ar") {
+      return cleanText(arVal || fallback || enVal || "");
     }
-  };
-
-  function getLang() {
-    return currentLang;
+    return cleanText(enVal || fallback || arVal || "");
   }
 
-  function setLang(lang) {
-    currentLang = lang === "ar" ? "ar" : "en";
-    try {
-      localStorage.setItem(STORAGE_KEY, currentLang);
-    } catch (_) {}
-    document.documentElement.setAttribute("dir", currentLang === "ar" ? "rtl" : "ltr");
-    document.documentElement.setAttribute("lang", currentLang);
+  function applyDirection(lang = "en") {
+    const active = getLang(lang);
+    const isAr = active === "ar";
+    document.documentElement.lang = isAr ? "ar" : "en";
+    document.documentElement.dir = isAr ? "rtl" : "ltr";
+
+    const langBtn = document.getElementById("langToggleBtn");
+    if (langBtn) langBtn.textContent = ui("langBtn", active);
+
+    const studioBtn = document.getElementById("studioOpenBtn");
+    if (studioBtn) studioBtn.textContent = ui("studioBtn", active);
+
+    const closeStudioBtn = document.getElementById("closeStudioBtn");
+    if (closeStudioBtn) closeStudioBtn.textContent = ui("closeBtn", active);
+
+    const enterSub = document.querySelector(".enter-sub");
+    if (enterSub) enterSub.textContent = ui("enterSub", active);
+
+    const enterBtn = document.getElementById("enterBtn");
+    if (enterBtn) enterBtn.textContent = ui("enterBtn", active);
+
+    const enterHint = document.querySelector(".enter-hint");
+    if (enterHint) enterHint.textContent = ui("enterHint", active);
+
+    const startLead = document.querySelector("#view-start .lead");
+    if (startLead) startLead.textContent = ui("startLead", active);
+
+    const beginSpan = document.querySelector("#beginChapterBtn span:last-child");
+    if (beginSpan) beginSpan.textContent = ui("beginChapter", active);
+
+    const restartBtn = document.getElementById("restartBtn");
+    if (restartBtn) restartBtn.textContent = ui("restart", active);
+
+    const playAgainBtn = document.getElementById("playAgainBtn");
+    if (playAgainBtn) playAgainBtn.textContent = ui("playAgain", active);
+
+    const backEnterBtn = document.getElementById("backEnterBtn");
+    if (backEnterBtn) backEnterBtn.textContent = ui("backEnter", active);
+
+    const openStudioEndBtn = document.getElementById("openStudioEndBtn");
+    if (openStudioEndBtn) openStudioEndBtn.textContent = ui("editStudio", active);
   }
 
-  function toggleLang() {
-    setLang(currentLang === "en" ? "ar" : "en");
-    return currentLang;
-  }
+  function applyChapterHeader(chapter, index, total, lang = "en") {
+    const active = getLang(lang);
+    const padded = String((index || 0) + 1).padStart(2, "0");
+    const totalPadded = String(total || 10).padStart(2, "0");
+    const chapterName = field(chapter, "chapter", active) || `CHAPTER ${padded}`;
+    const titleText = field(chapter, "title", active) || `CHAPTER ${padded}`;
 
-  function initLang() {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved === "ar" || saved === "en") {
-        setLang(saved);
-        return;
-      }
-    } catch (_) {}
-    setLang("en");
-  }
-
-  function t(key) {
-    const pack = UI_STRINGS[currentLang] || UI_STRINGS.en;
-    return pack[key] || UI_STRINGS.en[key] || "";
-  }
-
-  function localizeChapter(ch) {
-    if (!ch || currentLang !== "ar") return ch;
-    const mapped = CHAPTER_AR[ch.id];
-    if (!mapped) return ch;
-
-    return {
-      ...ch,
-      title: mapped.title || ch.title,
-      prompt: mapped.prompt || ch.prompt,
-      rightLine: mapped.rightLine || ch.rightLine,
-      wrongLine: mapped.wrongLine || ch.wrongLine,
-      choices: (ch.choices || []).map((choice, idx) => {
-        const arChoice = mapped.choices && mapped.choices[idx];
-        return {
-          ...choice,
-          label: (arChoice && arChoice.label) || choice.label,
-          roast: (arChoice && arChoice.roast) || choice.roast
-        };
-      })
-    };
-  }
-
-  function localizeExpulsion(verdict, score, total) {
-    if (currentLang !== "ar" || !verdict) return verdict;
-    const pct = Number(verdict.percentage || 100);
-
-    if (pct >= 100) {
-      return {
-        ...verdict,
-        label: "١٠٠٪ — طُردت بالكامل",
-        taunt: `طُردت بنسبة ١٠٠٪ (${score}/${total}). لا وعي ذاتي، وغرور أجوف، وكل عذر تهاوى عند أول مواجهة. انصرف.`
-      };
+    const eyebrowEl = document.getElementById("chapterEyebrow");
+    if (eyebrowEl) {
+      eyebrowEl.textContent =
+        active === "ar"
+          ? `${chapterName} (${padded}/${totalPadded})`
+          : `${chapterName} (${padded}/${totalPadded})`;
     }
-    if (pct >= 90) {
-      return {
-        ...verdict,
-        label: "٩٢٪ — طُردت من المشهد",
-        taunt: `طُردت بنسبة ٩٢٪ (${score}/${total}). دخلت متعالياً وخرجت مكشوفاً في كل منعطف؛ أسقط التمثيل وغادر.`
-      };
+
+    const titleEl = document.getElementById("sceneTitle");
+    if (titleEl) {
+      titleEl.textContent = titleText;
     }
-    if (pct >= 75) {
-      return {
-        ...verdict,
-        label: "٧٨٪ — على حافة الطرد",
-        taunt: `مؤشر الطرد ٧٨٪ (${score}/${total}). أنصاف الحقائق والمواقف الدفاعية لا تشفع لك هنا؛ ما زلت معلقاً بخيط واهٍ.`
-      };
+  }
+
+  function applySceneItem(sceneItem, lang = "en") {
+    const active = getLang(lang);
+    const promptEl = document.getElementById("scenePrompt");
+    if (!sceneItem || !promptEl) return;
+
+    if (sceneItem.type === "choice") {
+      promptEl.textContent = field(sceneItem, "prompt", active);
+      return;
     }
-    return {
-      ...verdict,
-      label: "٦٠٪ — منكشف بالكامل",
-      taunt: `مؤشر الانكشاف ٦٠٪ (${score}/${total}). حتى حين اعترفت بالحقيقة كان سماعها موجعاً؛ لا تغترّ بنفسك.`
-    };
+
+    const line = field(sceneItem, "text", active);
+    if (sceneItem.type === "system") {
+      promptEl.textContent = line;
+    } else {
+      const speaker = sceneItem.speaker ? `${sceneItem.speaker}: ` : "";
+      promptEl.textContent = active === "ar" ? line : `${speaker}${line}`;
+    }
   }
 
   return {
-    initLang,
-    getLang,
-    setLang,
-    toggleLang,
-    t,
-    localizeChapter,
-    localizeExpulsion
+    cleanText,
+    ui,
+    field,
+    applyDirection,
+    applyChapterHeader,
+    applySceneItem
   };
 })();
+
+if (typeof window !== "undefined") {
+  window.Translate = Translate;
+}
