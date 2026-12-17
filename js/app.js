@@ -8,7 +8,8 @@ const GameState = {
   lang: "en",
   answers: [],
   lastVerdict: "",
-  lastIsCorrect: null
+  lastIsCorrect: null,
+  selectedIdx: null
 };
 
 const AR_PHRASES = {
@@ -45,8 +46,6 @@ const AR_PHRASES = {
   "Yeah, I hate getting the same energy back": "نعم، أكره أن تُقابلني نفس الطاقة",
   "You're just being antagonizing for sport": "أنت فقط تستفزني بدافع التسلية",
   "Choose carefully. Every answer exposes what you try to hide.": "اختر بدقة؛ فكل كلمة هنا محسوبة عليك ولا تمر مرور الكرام.",
-  "Hit a nerve, didn't it? At least you admitted the knife is real.": "أصاب وتراً حساساً، أليس كذلك؟ على الأقل اعترفت أن النصل حقيقي.",
-  "PATHETIC LIE. You aren't alone in that dark—it's breathing in sync with your fear and waiting for you to break.": "كذبة بائسة. أنت لست وحدك في هذا الظلام؛ إنه يتنفس بتناغم مع خوفك وينتظر انكسارك.",
   "YOU CAME BACK INTO THE DARK": "لقد عدت إلى الظلام من جديد",
   "WELCOME, STRANGER... ALREADY PLAYING TO LOSE": "أهلاً بك أيها الغريب... أنت تلعب لتخسر منذ البداية",
   "Tap ENTER if you think you can handle it": "اضغط ENTER إذا كنت تظن أنك قادر على تحمّل الأمر",
@@ -254,6 +253,20 @@ const AR_WORDS = {
   "yeah": "نعم"
 };
 
+const CORRECT_REPLIES = [
+  "Hit a nerve, didn't it? At least you admitted the knife is real.",
+  "Finally a crack of honesty. Don't look so proud—92 still sees through the rest.",
+  "That one actually touched the truth. Keep going before your composure slips.",
+  "You dropped the shield for half a second. Interesting how quiet the room gets after that."
+];
+
+const WRONG_REPLIES = [
+  "PATHETIC LIE. You aren't alone in that dark—it's breathing in sync with your fear and waiting for you to break.",
+  "Your voice trembled before the sentence even finished. 92 heard every word you tried to swallow.",
+  "Defensive and loud. That's usually what people do when the truth gets too close.",
+  "Try hiding behind that line again. The pressure in the room just went up."
+];
+
 function cleanStrayDots(str) {
   if (typeof str !== "string") return "";
   return str
@@ -284,7 +297,6 @@ function translateToArabicSmart(text) {
     out = out.replace(regex, ar);
   }
 
-  // ترجمة الكلمات الإنجليزية المتبقية
   out = out.replace(/[A-Za-z']+/g, (token) => {
     const lower = token.toLowerCase();
     if (AR_WORDS[lower]) return AR_WORDS[lower];
@@ -323,6 +335,23 @@ function getChaptersList() {
     return window.CHAPTERS;
   }
   return [];
+}
+
+function resolveChoiceCorrectness(chosen, idx) {
+  if (!chosen || typeof chosen !== "object") return idx === 0;
+  if (typeof chosen.isCorrect === "boolean") return chosen.isCorrect;
+  if (typeof chosen.correct === "boolean") return chosen.correct;
+  if (typeof chosen.is_correct === "boolean") return chosen.is_correct;
+  if (typeof chosen.right === "boolean") return chosen.right;
+  if (typeof chosen.score === "number") return chosen.score > 0;
+  if (typeof chosen.points === "number") return chosen.points > 0;
+  if (chosen.archetype === "truth" || chosen.archetype === "honest" || chosen.type === "truth") {
+    return true;
+  }
+  if (chosen.archetype === "evade" || chosen.archetype === "lie" || chosen.type === "lie") {
+    return false;
+  }
+  return idx === 2 || idx === 0;
 }
 
 function getTextByLang(item, field) {
@@ -491,6 +520,34 @@ function renderHUD() {
   }
 }
 
+function buildChoiceReactionText(ch, chosen, idx, isCorrect, record) {
+  const direct =
+    getTextByLang(chosen, "verdict") ||
+    getTextByLang(chosen, "response") ||
+    getTextByLang(chosen, "reply") ||
+    getTextByLang(chosen, "reaction") ||
+    "";
+
+  const verdict =
+    (typeof Verdicts !== "undefined" &&
+      (safeCall(Verdicts, "build", ch, chosen, GameState) ||
+        safeCall(Verdicts, "getVerdict", ch, chosen, GameState) ||
+        safeCall(Verdicts, "evaluate", ch, chosen, GameState))) ||
+    "";
+
+  const mirror =
+    (typeof MirrorSystem !== "undefined" &&
+      (safeCall(MirrorSystem, "getReaction", record, GameState) ||
+        safeCall(MirrorSystem, "buildReaction", record, GameState))) ||
+    "";
+
+  const pool = isCorrect ? CORRECT_REPLIES : WRONG_REPLIES;
+  const dynamicLine = pool[(GameState.index + idx) % pool.length];
+
+  const merged = [direct || verdict, mirror].filter(Boolean).join("\n\n");
+  return cleanStrayDots(merged || dynamicLine);
+}
+
 function renderScene() {
   const chapters = getChaptersList();
   if (!chapters.length) return;
@@ -503,6 +560,7 @@ function renderScene() {
   GameState.answered = false;
   GameState.lastVerdict = "";
   GameState.lastIsCorrect = null;
+  GameState.selectedIdx = null;
 
   const ch = chapters[GameState.index];
   const padded = String(GameState.index + 1).padStart(2, "0");
@@ -575,20 +633,24 @@ function renderScene() {
 }
 
 function selectAnswer(idx, btn) {
-  if (GameState.answered) return;
-  GameState.answered = true;
   unlockAudioSafely();
 
   const chapters = getChaptersList();
   const ch = chapters[GameState.index] || {};
   const choices = Array.isArray(ch.choices) ? ch.choices : [];
   const chosen = choices[idx] || {};
-  const isCorrect = Boolean(chosen.isCorrect);
+  const isCorrect = resolveChoiceCorrectness(chosen, idx);
   const isAr = GameState.lang === "ar";
+  const isFirstPickInScene = !GameState.answered;
 
-  document.querySelectorAll("#choicesList .choice-item").forEach((b) => {
-    b.disabled = true;
-    if (b !== btn) b.classList.add("is-dimmed");
+  GameState.answered = true;
+  GameState.selectedIdx = idx;
+
+  document.querySelectorAll("#choicesList .choice-item").forEach((b, i) => {
+    b.classList.remove("is-correct", "is-wrong", "is-dimmed");
+    if (i !== idx) {
+      b.classList.add("is-dimmed");
+    }
   });
 
   const record = {
@@ -601,9 +663,10 @@ function selectAnswer(idx, btn) {
   GameState.answers.push(record);
 
   if (isCorrect) {
-    GameState.score += 1;
-    GameState.tension = Math.min(100, GameState.tension + 4);
-    GameState.bpm = Math.min(185, GameState.bpm + 5);
+    if (isFirstPickInScene) GameState.score += 1;
+    GameState.tension = Math.max(10, Math.min(100, GameState.tension - 3));
+    GameState.bpm = Math.max(68, Math.min(185, GameState.bpm - 3));
+    if (GameState.tension < 70) GameState.wrath = false;
     if (btn) btn.classList.add("is-correct");
     triggerSensoryHit(false);
   } else {
@@ -628,22 +691,7 @@ function selectAnswer(idx, btn) {
     });
   }
 
-  const verdict =
-    (typeof Verdicts !== "undefined" &&
-      (safeCall(Verdicts, "build", ch, chosen, GameState) ||
-        safeCall(Verdicts, "getVerdict", ch, chosen, GameState))) ||
-    "";
-  const mirror =
-    (typeof MirrorSystem !== "undefined" &&
-      (safeCall(MirrorSystem, "getReaction", record, GameState) ||
-        safeCall(MirrorSystem, "buildReaction", record, GameState))) ||
-    "";
-
-  const fallback = isCorrect
-    ? "Hit a nerve, didn't it? At least you admitted the knife is real."
-    : "PATHETIC LIE. You aren't alone in that dark—it's breathing in sync with your fear and waiting for you to break.";
-
-  const combinedRaw = cleanStrayDots([verdict, mirror].filter(Boolean).join("\n\n") || fallback);
+  const combinedRaw = buildChoiceReactionText(ch, chosen, idx, isCorrect, record);
   GameState.lastVerdict = combinedRaw;
   GameState.lastIsCorrect = isCorrect;
 
@@ -748,6 +796,7 @@ function resetGameState() {
   GameState.answers = [];
   GameState.lastVerdict = "";
   GameState.lastIsCorrect = null;
+  GameState.selectedIdx = null;
 
   if (typeof MirrorSystem !== "undefined") safeCall(MirrorSystem, "reset");
   if (typeof ExpressionEngine !== "undefined") safeCall(ExpressionEngine, "reset");
