@@ -5,48 +5,87 @@ const GameState = {
   bpm: 78,
   wrath: false,
   answered: false,
+  lang: "ar",
   answers: []
 };
 
-function safeAtmosphere(fn) {
+function safeCall(obj, method, ...args) {
   try {
-    if (typeof Atmosphere !== "undefined" && Atmosphere) {
-      fn(Atmosphere);
+    if (obj && typeof obj[method] === "function") {
+      return obj[method](...args);
+    }
+  } catch (_) {}
+  return undefined;
+}
+
+function unlockAudioSafely() {
+  try {
+    if (typeof AudioSystem !== "undefined" && AudioSystem) {
+      if (typeof AudioSystem.unlock === "function") {
+        AudioSystem.unlock();
+      }
+      if (typeof AudioSystem.resume === "function") {
+        AudioSystem.resume();
+      }
+      if (typeof AudioSystem.play === "function") {
+        AudioSystem.play();
+      }
     }
   } catch (_) {}
 }
 
-function getChaptersSafe() {
-  if (Array.isArray(window.CHAPTERS) && window.CHAPTERS.length > 0) {
-    return window.CHAPTERS;
-  }
+function getAllChapters() {
   if (typeof CHAPTERS !== "undefined" && Array.isArray(CHAPTERS) && CHAPTERS.length > 0) {
     return CHAPTERS;
   }
-  return [
-    {
-      title: "SCENE 01",
-      prompt: "She watches you before you even speak.",
-      choices: [
-        { label: "Hold her gaze without flinching.", isCorrect: true, archetype: "truth" },
-        { label: "Look away first.", isCorrect: false, archetype: "evade" },
-        { label: "Smile and play along.", isCorrect: false, archetype: "mask" },
-        { label: "Deny everything.", isCorrect: false, archetype: "deny" }
-      ]
-    }
-  ];
+  if (Array.isArray(window.CHAPTERS) && window.CHAPTERS.length > 0) {
+    return window.CHAPTERS;
+  }
+  return [];
+}
+
+function getLocalizedText(obj, keyBase) {
+  if (!obj) return "";
+  const lang = GameState.lang || "ar";
+  if (lang === "ar") {
+    return obj[`${keyBase}_ar`] || obj[`${keyBase}Ar`] || obj[keyBase] || "";
+  }
+  return obj[`${keyBase}_en`] || obj[`${keyBase}En`] || obj[keyBase] || "";
+}
+
+function applyDocumentDirection() {
+  const isAr = (GameState.lang || "ar") === "ar";
+  document.documentElement.lang = isAr ? "ar" : "en";
+  document.documentElement.dir = isAr ? "rtl" : "ltr";
+
+  const langBtn = document.getElementById("langToggleBtn");
+  if (langBtn) {
+    langBtn.textContent = isAr ? "EN: ENGLISH" : "AR: العربية";
+  }
 }
 
 function showView(viewId) {
-  const views = document.querySelectorAll(".view");
-  views.forEach((v) => v.classList.remove("active"));
+  document.querySelectorAll(".view").forEach((v) => v.classList.remove("active"));
   const target = document.getElementById(viewId);
   if (target) {
     target.classList.add("active");
   }
 }
 
+function updateHearts() {
+  const t = Number(GameState.tension) || 0;
+  const heartsText = t >= 85 ? "♥" : t >= 55 ? "♥ ♥" : "♥ ♥ ♥";
+  document.querySelectorAll(".hearts-row").forEach((el) => {
+    el.textContent = heartsText;
+  });
+}
+
 function renderHUD() {
+  const t = Math.max(0, Math.min(100, Number(GameState.tension) || 0));
+  const bpm = Math.max(55, Math.min(190, Number(GameState.bpm) || 78));
+  const isWrath = Boolean(GameState.wrath || t >= 70);
+  const isAr = (GameState.lang || "ar") === "ar";
+
   const tensionChip = document.getElementById("tensionChip");
   const pulseChip = document.getElementById("pulseChip");
   const audioStateChip = document.getElementById("audioStateChip");
@@ -55,29 +94,67 @@ function renderHUD() {
   const footerMode = document.getElementById("footerMode");
   const footerScore = document.getElementById("footerScore");
 
-  const t = Math.max(0, Math.min(100, Number(GameState.tension) || 0));
-  const bpm = Math.max(55, Math.min(190, Number(GameState.bpm) || 78));
-
   if (tensionChip) tensionChip.textContent = `TENSION: ${t}%`;
   if (pulseChip) pulseChip.textContent = `PULSE: ${bpm} BPM`;
+  if (audioStateChip) audioStateChip.textContent = isWrath ? "AUDIO: WRATH" : "AUDIO: AMBIENT";
   if (startTensionLabel) startTensionLabel.textContent = `${t}%`;
   if (tensionBar) tensionBar.style.width = `${t}%`;
 
-  if (audioStateChip) {
-    const isWrath = Boolean(GameState.wrath || t >= 70);
-    audioStateChip.textContent = isWrath ? "AUDIO: WRATH" : "AUDIO: AMBIENT";
+  if (footerMode) {
+    if (isAr) {
+      footerMode.textContent = isWrath ? "الحالة: احتدام وغضب" : "الحالة: هدوء حذر";
+    } else {
+      footerMode.textContent = isWrath ? "STATE: WRATH" : "STATE: CAUTIOUS CALM";
+    }
   }
 
-  if (footerMode) {
-    footerMode.textContent = GameState.wrath || t >= 70 ? "MODE: WRATH" : "MODE: CALM";
-  }
   if (footerScore) {
     footerScore.textContent = `SCORE: ${GameState.score}`;
+  }
+
+  updateHearts();
+
+  if (typeof Atmosphere !== "undefined") {
+    safeCall(Atmosphere, "setTension", t);
+    safeCall(Atmosphere, "setWrath", isWrath);
+  }
+  if (typeof AudioSystem !== "undefined") {
+    safeCall(AudioSystem, "setMode", isWrath ? "wrath" : "ambient");
+  }
+}
+
+function buildForecastText(ch) {
+  const isAr = (GameState.lang || "ar") === "ar";
+  if (typeof DreadSystem !== "undefined") {
+    const dreadLine =
+      safeCall(DreadSystem, "getForecast", ch, GameState) ||
+      safeCall(DreadSystem, "buildForecast", ch, GameState) ||
+      safeCall(DreadSystem, "predict", ch, GameState);
+    if (typeof dreadLine === "string" && dreadLine.trim()) {
+      return dreadLine;
+    }
+  }
+  return isAr
+    ? "اختر بدقة؛ فكل كلمة هنا محسوبة عليك ولا تمر مرور الكرام."
+    : "Choose carefully; every word here counts against you.";
+}
+
+function setSlipBanner(text) {
+  const banner = document.getElementById("slipBanner");
+  if (!banner) return;
+  if (text && text.trim()) {
+    banner.textContent = text.trim();
+    banner.classList.add("visible");
+  } else {
+    banner.textContent = "";
+    banner.classList.remove("visible");
   }
 }
 
 function renderScene() {
-  const chapters = getChaptersSafe();
+  const chapters = getAllChapters();
+  if (!chapters.length) return;
+
   if (GameState.index >= chapters.length) {
     showEndScreen();
     return;
@@ -87,6 +164,7 @@ function renderScene() {
   const ch = chapters[GameState.index];
   const padded = String(GameState.index + 1).padStart(2, "0");
   const totalPadded = String(chapters.length).padStart(2, "0");
+  const isAr = (GameState.lang || "ar") === "ar";
 
   const eyebrowEl = document.getElementById("chapterEyebrow");
   const titleEl = document.getElementById("sceneTitle");
@@ -94,23 +172,32 @@ function renderScene() {
   const choicesList = document.getElementById("choicesList");
   const verdictBox = document.getElementById("verdictBox");
   const nextBtn = document.getElementById("nextBtn");
+  const restartBtn = document.getElementById("restartBtn");
 
   if (eyebrowEl) eyebrowEl.textContent = `SCENE ${padded} / ${totalPadded}`;
-  if (titleEl) titleEl.textContent = ch.title || `SCENE ${padded}`;
-  if (promptEl) promptEl.textContent = ch.prompt || "";
+  if (titleEl) titleEl.textContent = getLocalizedText(ch, "title") || `SCENE ${padded}`;
+  if (promptEl) promptEl.textContent = getLocalizedText(ch, "prompt") || "";
 
-  if (verdictBox) {
-    verdictBox.textContent = "Choose carefully. Nothing here goes unnoticed.";
-    verdictBox.classList.remove("alert");
-  }
+  setSlipBanner("");
 
   if (nextBtn) {
     nextBtn.style.display = "none";
+    nextBtn.textContent = isAr ? "المشهد التالي" : "NEXT SCENE";
+  }
+
+  if (restartBtn) {
+    restartBtn.textContent = isAr ? "إعادة البدء" : "RESTART";
+  }
+
+  if (verdictBox) {
+    verdictBox.classList.remove("alert");
+    verdictBox.textContent = buildForecastText(ch);
   }
 
   if (choicesList) {
     choicesList.innerHTML = "";
     const choices = Array.isArray(ch.choices) ? ch.choices : [];
+
     choices.forEach((choice, idx) => {
       const btn = document.createElement("button");
       btn.type = "button";
@@ -119,49 +206,65 @@ function renderScene() {
       const ico = document.createElement("span");
       ico.className = "ico";
       ico.setAttribute("aria-hidden", "true");
-      ico.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 5l7 7-7 7"/></svg>`;
+      ico.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7z"/></svg>`;
 
-      const label = document.createElement("span");
-      label.textContent = choice.label || `Option ${idx + 1}`;
+      const labelSpan = document.createElement("span");
+      labelSpan.textContent = getLocalizedText(choice, "label") || `Option ${idx + 1}`;
 
       btn.appendChild(ico);
-      btn.appendChild(label);
-      btn.addEventListener("click", () => selectAnswer(idx, btn));
+      btn.appendChild(labelSpan);
+      btn.addEventListener("click", () => {
+        unlockAudioSafely();
+        selectAnswer(idx, btn);
+      });
       choicesList.appendChild(btn);
     });
   }
 
+  if (typeof Translate !== "undefined") {
+    safeCall(Translate, "applyScene", ch, GameState.lang);
+  }
+
   renderHUD();
 
-  try {
-    if (typeof ExpressionEngine !== "undefined" && ExpressionEngine && typeof ExpressionEngine.onSceneEnter === "function") {
-      ExpressionEngine.onSceneEnter();
-    }
-  } catch (_) {}
+  if (typeof ExpressionEngine !== "undefined") {
+    safeCall(ExpressionEngine, "onSceneEnter");
+  }
 }
 
 function selectAnswer(idx, btn) {
   if (GameState.answered) return;
   GameState.answered = true;
+  unlockAudioSafely();
 
-  const chapters = getChaptersSafe();
-  const ch = chapters[GameState.index];
+  const chapters = getAllChapters();
+  const ch = chapters[GameState.index] || {};
   const choices = Array.isArray(ch.choices) ? ch.choices : [];
-  const chosen = choices[idx] || { label: "", isCorrect: false, archetype: "evade" };
+  const chosen = choices[idx] || {};
   const isCorrect = Boolean(chosen.isCorrect);
+  const isAr = (GameState.lang || "ar") === "ar";
 
-  const allChoiceBtns = document.querySelectorAll("#choicesList .choice-item");
-  allChoiceBtns.forEach((b) => {
+  document.querySelectorAll("#choicesList .choice-item").forEach((b) => {
     b.disabled = true;
   });
 
-  GameState.answers.push({
+  const prevAnswer = GameState.answers.length > 0 ? GameState.answers[GameState.answers.length - 1] : null;
+  const entry = {
     chapterIndex: GameState.index,
     choiceIndex: idx,
-    label: chosen.label,
+    label: getLocalizedText(chosen, "label") || chosen.label || "",
     isCorrect,
     archetype: chosen.archetype || (isCorrect ? "truth" : "evade")
-  });
+  };
+  GameState.answers.push(entry);
+
+  const hasContradiction = Boolean(
+    prevAnswer &&
+    prevAnswer.archetype &&
+    entry.archetype &&
+    prevAnswer.archetype !== entry.archetype &&
+    !isCorrect
+  );
 
   if (isCorrect) {
     GameState.score += 1;
@@ -171,68 +274,82 @@ function selectAnswer(idx, btn) {
   } else {
     GameState.tension = Math.min(100, GameState.tension + 14);
     GameState.bpm = Math.min(168, GameState.bpm + 12);
-    if (GameState.tension >= 70) {
-      GameState.wrath = true;
-    }
+    if (GameState.tension >= 70) GameState.wrath = true;
     if (btn) btn.classList.add("is-wrong");
 
     document.body.classList.remove("reaction-hit");
     void document.body.offsetWidth;
     document.body.classList.add("reaction-hit");
-    window.setTimeout(() => {
-      document.body.classList.remove("reaction-hit");
-    }, 280);
+    window.setTimeout(() => document.body.classList.remove("reaction-hit"), 280);
 
-    safeAtmosphere((at) => {
-      if (typeof at.shake === "function") at.shake(document.getElementById("storyCard"), 260);
+    if (typeof Atmosphere !== "undefined") {
+      safeCall(Atmosphere, "shake", document.getElementById("storyCard"), 220);
+    }
+  }
+
+  if (typeof MirrorSystem !== "undefined") {
+    safeCall(MirrorSystem, "recordChoice", entry);
+    safeCall(MirrorSystem, "record", entry);
+  }
+
+  if (typeof ExpressionEngine !== "undefined") {
+    safeCall(ExpressionEngine, "handleAnswer", {
+      chapterIndex: GameState.index,
+      idx,
+      isCorrect,
+      archetype: entry.archetype
     });
   }
 
-  try {
-    if (typeof MirrorSystem !== "undefined" && MirrorSystem && typeof MirrorSystem.recordChoice === "function") {
-      MirrorSystem.recordChoice({
-        chapterIndex: GameState.index,
-        idx,
-        isCorrect,
-        archetype: chosen.archetype || (isCorrect ? "truth" : "evade"),
-        label: chosen.label
-      });
-    }
-  } catch (_) {}
-
-  try {
-    if (typeof ExpressionEngine !== "undefined" && ExpressionEngine && typeof ExpressionEngine.handleAnswer === "function") {
-      ExpressionEngine.handleAnswer({
-        chapterIndex: GameState.index,
-        idx,
-        isCorrect,
-        archetype: chosen.archetype || (isCorrect ? "truth" : "evade")
-      });
-    }
-  } catch (_) {}
+  if (hasContradiction || (!isCorrect && GameState.tension >= 35)) {
+    setSlipBanner("YOUR MASK JUST SLIPPED");
+  } else {
+    setSlipBanner("");
+  }
 
   const verdictBox = document.getElementById("verdictBox");
   if (verdictBox) {
-    let verdictText = "";
-    try {
-      if (typeof Verdicts !== "undefined" && Verdicts && typeof Verdicts.build === "function") {
-        verdictText = Verdicts.build(ch, chosen, GameState);
-      }
-    } catch (_) {}
-    verdictBox.textContent = verdictText || (isCorrect ? "Noted." : "You slipped.");
+    let builtVerdict = "";
+    if (typeof Verdicts !== "undefined") {
+      builtVerdict =
+        safeCall(Verdicts, "build", ch, chosen, GameState) ||
+        safeCall(Verdicts, "getVerdict", ch, chosen, GameState) ||
+        "";
+    }
+
+    let mirrorLine = "";
+    if (typeof MirrorSystem !== "undefined") {
+      mirrorLine =
+        safeCall(MirrorSystem, "getReaction", entry, GameState) ||
+        safeCall(MirrorSystem, "buildReaction", entry, GameState) ||
+        "";
+    }
+
+    const fallback = isAr
+      ? (isCorrect
+          ? "انظر كيف ينكشف قناع اللامبالاة حين يكشف طموحك للانتباه الإقرار بالضعف لا يجعلك ضعيفاً، بل يفضح رقة جلدك."
+          : "تبريرك السريع يفضح توترك؛ كل محاولة لإثبات القوة تزيد من وضوح ارتباكك.")
+      : (isCorrect
+          ? "See how the mask of indifference cracks when your hunger for attention shows."
+          : "Your quick defense betrays your tension; every effort to look strong exposes your slip.");
+
+    const finalVerdict = [builtVerdict, mirrorLine].filter(Boolean).join("\n\n") || fallback;
+    verdictBox.textContent = finalVerdict;
     verdictBox.classList.toggle("alert", !isCorrect);
   }
 
   const nextBtn = document.getElementById("nextBtn");
   if (nextBtn) {
     nextBtn.style.display = "inline-flex";
+    nextBtn.style.justifyContent = "center";
   }
 
   renderHUD();
 }
 
 function goToNextScene() {
-  const chapters = getChaptersSafe();
+  unlockAudioSafely();
+  const chapters = getAllChapters();
   GameState.index += 1;
   if (GameState.index >= chapters.length) {
     showEndScreen();
@@ -242,9 +359,11 @@ function goToNextScene() {
 }
 
 function showEndScreen() {
-  const chapters = getChaptersSafe();
+  const chapters = getAllChapters();
   const total = chapters.length || 10;
   const score = GameState.score;
+  const isAr = (GameState.lang || "ar") === "ar";
+  const expulsionPct = Math.max(0, Math.min(100, Math.round(((total - score) / total) * 100)));
 
   const endTitle = document.getElementById("endTitle");
   const endSummary = document.getElementById("endSummary");
@@ -252,36 +371,44 @@ function showEndScreen() {
   const expulsionBar = document.getElementById("expulsionBar");
   const expulsionTaunt = document.getElementById("expulsionTaunt");
 
-  const expulsionPct = Math.max(0, Math.min(100, Math.round(((total - score) / total) * 100)));
-
   if (endTitle) {
-    endTitle.textContent = score >= Math.ceil(total * 0.6)
-      ? "92 BARELY HAD TO RAISE HER VOICE"
-      : "92 HEARD EVERY CRACK IN YOUR GUARD";
+    endTitle.textContent = isAr
+      ? (score >= Math.ceil(total * 0.6) ? "92 بالكاد رفعت صوتها أمامك" : "92 سمعت كل شرخ في دفاعك")
+      : (score >= Math.ceil(total * 0.6) ? "92 BARELY HAD TO RAISE HER VOICE" : "92 HEARD EVERY CRACK IN YOUR GUARD");
   }
+
   if (endSummary) {
-    endSummary.textContent = `Score: ${score}/${total} — Tension: ${GameState.tension}% — Pulse: ${GameState.bpm} BPM.`;
+    endSummary.textContent = isAr
+      ? `النتيجة: ${score}/${total} — التوتر: ${GameState.tension}% — النبض: ${GameState.bpm} BPM.`
+      : `Score: ${score}/${total} — Tension: ${GameState.tension}% — Pulse: ${GameState.bpm} BPM.`;
   }
+
   if (expulsionValue) {
-    expulsionValue.textContent = expulsionPct >= 50 ? `${expulsionPct}% — EXPELLED` : `${expulsionPct}% — CONTAINED`;
+    expulsionValue.textContent = expulsionPct >= 50
+      ? `${expulsionPct}% — EXPELLED`
+      : `${expulsionPct}% — CONTAINED`;
   }
+
   if (expulsionBar) {
     expulsionBar.style.width = `${expulsionPct}%`;
   }
+
   if (expulsionTaunt) {
     expulsionTaunt.textContent = expulsionPct >= 50
-      ? "EXPELLED. ALL THAT FAKE CONFIDENCE AND YOU STILL ENDED UP THROWN OUT LIKE TRASH. GET OUT."
-      : "YOU SURVIVED THIS ROUND. DON'T MISTAKE SURVIVAL FOR SAFETY.";
+      ? (isAr
+          ? "طُردت. كل هذه الثقة المصطنعة وفي النهاية انتهى بك الأمر مطروحاً كالنفاية. اخرج."
+          : "EXPELLED. ALL THAT FAKE CONFIDENCE AND YOU STILL ENDED UP THROWN OUT LIKE TRASH. GET OUT.")
+      : (isAr
+          ? "نجوت في هذه الجولة. لا تخلط بين النجاة والأمان."
+          : "YOU SURVIVED THIS ROUND. DON'T MISTAKE SURVIVAL FOR SAFETY.");
   }
 
   showView("view-end");
   renderHUD();
 
-  try {
-    if (typeof ExpressionEngine !== "undefined" && ExpressionEngine && typeof ExpressionEngine.onEndScreen === "function") {
-      ExpressionEngine.onEndScreen(score, total);
-    }
-  } catch (_) {}
+  if (typeof ExpressionEngine !== "undefined") {
+    safeCall(ExpressionEngine, "onEndScreen", score, total);
+  }
 }
 
 function resetGameState() {
@@ -292,23 +419,20 @@ function resetGameState() {
   GameState.wrath = false;
   GameState.answered = false;
   GameState.answers = [];
+  setSlipBanner("");
 
-  try {
-    if (typeof MirrorSystem !== "undefined" && MirrorSystem && typeof MirrorSystem.reset === "function") {
-      MirrorSystem.reset();
-    }
-  } catch (_) {}
-
-  try {
-    if (typeof ExpressionEngine !== "undefined" && ExpressionEngine && typeof ExpressionEngine.reset === "function") {
-      ExpressionEngine.reset();
-    }
-  } catch (_) {}
+  if (typeof MirrorSystem !== "undefined") {
+    safeCall(MirrorSystem, "reset");
+  }
+  if (typeof ExpressionEngine !== "undefined") {
+    safeCall(ExpressionEngine, "reset");
+  }
 
   renderHUD();
 }
 
 function bindUIEvents() {
+  const langToggleBtn = document.getElementById("langToggleBtn");
   const beginBtn = document.getElementById("beginChapterBtn");
   const nextBtn = document.getElementById("nextBtn");
   const restartBtn = document.getElementById("restartBtn");
@@ -320,8 +444,28 @@ function bindUIEvents() {
   const studioDrawer = document.getElementById("studioDrawer");
   const audioToggleBtn = document.getElementById("audioToggleBtn");
 
+  document.addEventListener("pointerdown", unlockAudioSafely, { once: true });
+
+  if (langToggleBtn) {
+    langToggleBtn.addEventListener("click", () => {
+      unlockAudioSafely();
+      GameState.lang = GameState.lang === "ar" ? "en" : "ar";
+      applyDocumentDirection();
+      const storyActive = document.getElementById("view-story")?.classList.contains("active");
+      const endActive = document.getElementById("view-end")?.classList.contains("active");
+      if (storyActive) {
+        renderScene();
+      } else if (endActive) {
+        showEndScreen();
+      } else {
+        renderHUD();
+      }
+    });
+  }
+
   if (beginBtn) {
     beginBtn.addEventListener("click", () => {
+      unlockAudioSafely();
       resetGameState();
       showView("view-story");
       renderScene();
@@ -334,6 +478,7 @@ function bindUIEvents() {
 
   if (restartBtn) {
     restartBtn.addEventListener("click", () => {
+      unlockAudioSafely();
       resetGameState();
       renderScene();
     });
@@ -341,6 +486,7 @@ function bindUIEvents() {
 
   if (playAgainBtn) {
     playAgainBtn.addEventListener("click", () => {
+      unlockAudioSafely();
       resetGameState();
       showView("view-story");
       renderScene();
@@ -377,13 +523,12 @@ function bindUIEvents() {
 
   if (audioToggleBtn) {
     audioToggleBtn.addEventListener("click", () => {
-      try {
-        if (typeof AudioSystem !== "undefined" && AudioSystem && typeof AudioSystem.toggle === "function") {
-          const muted = AudioSystem.toggle();
-          audioToggleBtn.textContent = muted ? "AUDIO: OFF" : "AUDIO: ON";
-          return;
-        }
-      } catch (_) {}
+      unlockAudioSafely();
+      if (typeof AudioSystem !== "undefined" && typeof AudioSystem.toggle === "function") {
+        const muted = AudioSystem.toggle();
+        audioToggleBtn.textContent = muted ? "AUDIO: OFF" : "AUDIO: ON";
+        return;
+      }
       const isOn = audioToggleBtn.textContent.includes("ON");
       audioToggleBtn.textContent = isOn ? "AUDIO: OFF" : "AUDIO: ON";
     });
@@ -391,6 +536,7 @@ function bindUIEvents() {
 }
 
 document.addEventListener("DOMContentLoaded", () => {
+  applyDocumentDirection();
   bindUIEvents();
   renderHUD();
 });
