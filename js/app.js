@@ -12,11 +12,15 @@ const GameState = {
 };
 
 const AR_DICT = {
-  "BIG EGO, FRAGILE NERVES": "غرورٌ صاخب وأعصابٌ هشة",
+  "BIG EGO, FRAGILE NERVES": "غرور صاخب وأعصاب هشة",
   "CURATING YOUR OWN MYTH": "صناعة أسطورتك الخاصة",
   "EXCUSE ON STANDBY": "الأعذار في وضع الاستعداد",
   "SECRET SCOREKEEPER": "مراقب النتائج الخفي",
-  "SHARP TONGUE, GLASS JAW": "لسانٌ حاد وفكٌّ زجاجي",
+  "SHARP TONGUE, GLASS JAW": "لسان حاد وفك زجاجي",
+  "MOVING THE GOALPOSTS": "تغيير قواعد اللعبة",
+  "CONVENIENT DETACHMENT": "الانسحاب المريح",
+  "FLEXIBLE CONVICTIONS": "قناعات مرنة",
+  "AFRAID OF BEING FORGETTABLE": "الخوف من أن تُنسى",
   "THE MASK": "القناع",
   "ALONE IN THE DARK": "وحيداً في الظلام",
   "NEEDING APPROVAL": "الحاجة إلى الاستحسان",
@@ -45,16 +49,23 @@ const AR_DICT = {
   "PATHETIC LIE. You aren't alone in that dark—it's breathing in sync with your fear and waiting for you to break.": "كذبة بائسة. أنت لست وحدك في هذا الظلام؛ إنه يتنفس بتناغم مع خوفك وينتظر انكسارك."
 };
 
-function cleanLeadingDots(str) {
+function cleanStrayDots(str) {
   if (typeof str !== "string") return "";
   return str
-    .replace(/^\s*\.\s*/gm, "")
-    .replace(/([.!؟\?…—\-])\s*\.\s*/g, "$1 ")
-    .trim();
+    .split("\n")
+    .map((line) =>
+      line
+        .replace(/^\s*\.+\s*/g, "")
+        .replace(/\s+\.+(\s|$)/g, "$1")
+        .replace(/([A-Za-z\u0600-\u06FF])\s+\.([A-Za-z\u0600-\u06FF])/g, "$1. $2")
+        .trim()
+    )
+    .filter(Boolean)
+    .join("\n");
 }
 
 function translateToArabicSmart(text) {
-  const cleaned = cleanLeadingDots(text);
+  const cleaned = cleanStrayDots(text);
   if (!cleaned) return "";
   if (AR_DICT[cleaned]) return AR_DICT[cleaned];
 
@@ -65,7 +76,7 @@ function translateToArabicSmart(text) {
       out = out.split(en).join(ar);
     }
   }
-  return cleanLeadingDots(out);
+  return cleanStrayDots(out);
 }
 
 function safeCall(obj, method, ...args) {
@@ -104,11 +115,8 @@ function getTextByLang(item, field) {
       ? item[`${field}_ar`] || item[`${field}Ar`] || item[field] || ""
       : item[`${field}_en`] || item[`${field}En`] || item[field] || "";
 
-  const cleaned = cleanLeadingDots(raw);
-  if (GameState.lang === "ar") {
-    return translateToArabicSmart(cleaned);
-  }
-  return cleaned;
+  const cleaned = cleanStrayDots(raw);
+  return GameState.lang === "ar" ? translateToArabicSmart(cleaned) : cleaned;
 }
 
 function applyLangDirection() {
@@ -122,13 +130,23 @@ function applyLangDirection() {
   }
 }
 
+function updateDreadAtmosphere(tension, isWrath) {
+  const normalized = Math.max(0, Math.min(100, tension)) / 100;
+  const opacity = (0.14 + normalized * 0.42).toFixed(2);
+  const pulseSec = (2.6 - normalized * 1.45).toFixed(2);
+
+  document.documentElement.style.setProperty("--dread-opacity", opacity);
+  document.documentElement.style.setProperty("--pulse-speed", `${pulseSec}s`);
+  document.body.classList.toggle("state-wrath", isWrath);
+}
+
 function showView(viewId) {
   document.querySelectorAll(".view").forEach((v) => v.classList.remove("active"));
   const el = document.getElementById(viewId);
   if (el) el.classList.add("active");
 }
 
-function spawnPinkSoftHearts(count = 10) {
+function spawnPinkSoftHearts(count = 12) {
   const container = document.getElementById("yandereHearts");
   if (!container) return;
 
@@ -139,57 +157,44 @@ function spawnPinkSoftHearts(count = 10) {
     heart.className = "pink-soft-heart";
     heart.textContent = softSymbols[i % softSymbols.length];
 
-    const leftPct = Math.round(Math.random() * 88 + 6);
-    const bottomPct = Math.round(Math.random() * 22 + 6);
-    const sizePx = Math.round(Math.random() * 8 + 13);
-    const durSec = (Math.random() * 1.1 + 2.2).toFixed(2);
-    const driftX = `${Math.round((Math.random() - 0.5) * 28)}px`;
-
-    heart.style.left = `${leftPct}%`;
-    heart.style.bottom = `${bottomPct}%`;
-    heart.style.fontSize = `${sizePx}px`;
-    heart.style.setProperty("--dur", `${durSec}s`);
-    heart.style.setProperty("--drift-x", driftX);
+    heart.style.left = `${Math.round(Math.random() * 88 + 6)}%`;
+    heart.style.bottom = `${Math.round(Math.random() * 22 + 6)}%`;
+    heart.style.fontSize = `${Math.round(Math.random() * 8 + 13)}px`;
+    heart.style.setProperty("--dur", `${(Math.random() * 1.0 + 2.1).toFixed(2)}s`);
+    heart.style.setProperty("--drift-x", `${Math.round((Math.random() - 0.5) * 26)}px`);
 
     container.appendChild(heart);
-
-    window.setTimeout(() => {
-      heart.remove();
-    }, 3400);
+    window.setTimeout(() => heart.remove(), 3300);
   }
 }
 
 function triggerSensoryHit(isWrong = false) {
-  if (isWrong) {
-    document.body.classList.remove("wrong-red-pulse");
-    void document.body.offsetWidth;
-    document.body.classList.add("wrong-red-pulse");
-    window.setTimeout(() => {
-      document.body.classList.remove("wrong-red-pulse");
-    }, 850);
+  const card = document.getElementById("storyCard");
 
+  if (isWrong) {
     const smear = document.getElementById("bloodSmear");
     if (smear) {
       smear.classList.remove("active");
       void smear.offsetWidth;
       smear.classList.add("active");
-      window.setTimeout(() => {
-        smear.classList.remove("active");
-      }, 1520);
+      window.setTimeout(() => smear.classList.remove("active"), 1550);
+    }
+
+    if (card) {
+      card.classList.remove("dread-shake");
+      void card.offsetWidth;
+      card.classList.add("dread-shake");
+      window.setTimeout(() => card.classList.remove("dread-shake"), 300);
+    }
+
+    if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") {
+      try { navigator.vibrate([45, 50, 75]); } catch (_) {}
     }
   } else {
-    document.body.classList.remove("reaction-hit");
-    void document.body.offsetWidth;
-    document.body.classList.add("reaction-hit");
-    window.setTimeout(() => {
-      document.body.classList.remove("reaction-hit");
-    }, 380);
-
-    spawnPinkSoftHearts(10);
+    spawnPinkSoftHearts(12);
   }
 
   if (typeof Atmosphere !== "undefined") {
-    safeCall(Atmosphere, "shake", document.getElementById("storyCard"), isWrong ? 220 : 120);
     safeCall(Atmosphere, "pulseTension", GameState.tension);
   }
 }
@@ -207,6 +212,8 @@ function renderHUD() {
   const bpm = Math.max(55, Math.min(195, Number(GameState.bpm) || 78));
   const isWrath = Boolean(GameState.wrath || t >= 70);
   const isAr = GameState.lang === "ar";
+
+  updateDreadAtmosphere(t, isWrath);
 
   const tensionChip = document.getElementById("tensionChip");
   const pulseChip = document.getElementById("pulseChip");
@@ -269,16 +276,13 @@ function renderScene() {
   const nextBtn = document.getElementById("nextBtn");
 
   const chapterHeading = getTextByLang(ch, "chapter") || getTextByLang(ch, "eyebrow") || `CHAPTER ${padded}`;
-  const sceneTitleText = getTextByLang(ch, "title") || `CHAPTER ${padded}`;
-  const scenePromptText = getTextByLang(ch, "prompt") || "";
-
   if (eyebrowEl) {
     eyebrowEl.textContent = isAr
       ? `الفصل ${padded} / ${totalPadded} // ${chapterHeading}`
-      : `CHAPTER ${padded} // ${chapterHeading}`;
+      : `CHAPTER ${padded} / ${totalPadded} // ${chapterHeading}`;
   }
-  if (titleEl) titleEl.textContent = sceneTitleText;
-  if (promptEl) promptEl.textContent = scenePromptText;
+  if (titleEl) titleEl.textContent = getTextByLang(ch, "title") || `CHAPTER ${padded}`;
+  if (promptEl) promptEl.textContent = getTextByLang(ch, "prompt") || "";
 
   if (verdictBox) {
     verdictBox.classList.remove("alert");
@@ -287,7 +291,7 @@ function renderScene() {
         (safeCall(DreadSystem, "getForecast", ch, GameState) ||
           safeCall(DreadSystem, "buildForecast", ch, GameState))) ||
       "Choose carefully. Every answer exposes what you try to hide.";
-    const cleanedForecast = cleanLeadingDots(rawForecast);
+    const cleanedForecast = cleanStrayDots(rawForecast);
     verdictBox.textContent = isAr ? translateToArabicSmart(cleanedForecast) : cleanedForecast;
   }
 
@@ -347,6 +351,7 @@ function selectAnswer(idx, btn) {
 
   document.querySelectorAll("#choicesList .choice-item").forEach((b) => {
     b.disabled = true;
+    if (b !== btn) b.classList.add("is-dimmed");
   });
 
   const record = {
@@ -360,8 +365,8 @@ function selectAnswer(idx, btn) {
 
   if (isCorrect) {
     GameState.score += 1;
-    GameState.tension = Math.min(100, GameState.tension + 5);
-    GameState.bpm = Math.min(185, GameState.bpm + 6);
+    GameState.tension = Math.min(100, GameState.tension + 4);
+    GameState.bpm = Math.min(185, GameState.bpm + 5);
     if (btn) btn.classList.add("is-correct");
     triggerSensoryHit(false);
   } else {
@@ -401,7 +406,7 @@ function selectAnswer(idx, btn) {
     ? "Hit a nerve, didn't it? At least you admitted the knife is real."
     : "PATHETIC LIE. You aren't alone in that dark—it's breathing in sync with your fear and waiting for you to break.";
 
-  const combinedRaw = cleanLeadingDots([verdict, mirror].filter(Boolean).join("\n\n") || fallback);
+  const combinedRaw = cleanStrayDots([verdict, mirror].filter(Boolean).join("\n\n") || fallback);
   GameState.lastVerdict = combinedRaw;
   GameState.lastIsCorrect = isCorrect;
 
@@ -422,8 +427,24 @@ function selectAnswer(idx, btn) {
 
 function goToNextScene() {
   unlockAudioSafely();
-  const chapters = getChaptersList();
+  const card = document.getElementById("storyCard");
+  if (card) {
+    card.classList.add("scene-transitioning");
+    window.setTimeout(() => {
+      GameState.index += 1;
+      const chapters = getChaptersList();
+      if (GameState.index >= chapters.length) {
+        showEndScreen();
+      } else {
+        renderScene();
+      }
+      card.classList.remove("scene-transitioning");
+    }, 220);
+    return;
+  }
+
   GameState.index += 1;
+  const chapters = getChaptersList();
   if (GameState.index >= chapters.length) {
     showEndScreen();
   } else {
@@ -520,7 +541,7 @@ function refreshActiveLanguage() {
     if (eyebrowEl) {
       eyebrowEl.textContent = isAr
         ? `الفصل ${padded} / ${totalPadded} // ${chapterHeading}`
-        : `CHAPTER ${padded} // ${chapterHeading}`;
+        : `CHAPTER ${padded} / ${totalPadded} // ${chapterHeading}`;
     }
     if (titleEl) titleEl.textContent = getTextByLang(ch, "title");
     if (promptEl) promptEl.textContent = getTextByLang(ch, "prompt");
@@ -545,7 +566,7 @@ function refreshActiveLanguage() {
             (safeCall(DreadSystem, "getForecast", ch, GameState) ||
               safeCall(DreadSystem, "buildForecast", ch, GameState))) ||
           "Choose carefully. Every answer exposes what you try to hide.";
-        const cleanedForecast = cleanLeadingDots(rawForecast);
+        const cleanedForecast = cleanStrayDots(rawForecast);
         verdictBox.textContent = isAr ? translateToArabicSmart(cleanedForecast) : cleanedForecast;
       }
     }
