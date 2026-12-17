@@ -2,168 +2,143 @@ const MirrorSystem = (() => {
   const history = [];
   let evasionCount = 0;
   let manipulationCount = 0;
+  let truthCount = 0;
 
   function getLang() {
     try {
-      if (typeof TranslationSystem !== "undefined" && TranslationSystem && typeof TranslationSystem.getLang === "function") {
+      if (typeof GameState !== "undefined" && GameState && GameState.lang === "ar") {
+        return "ar";
+      }
+    } catch (_) {}
+
+    try {
+      if (
+        typeof TranslationSystem !== "undefined" &&
+        TranslationSystem &&
+        typeof TranslationSystem.getLang === "function"
+      ) {
         return TranslationSystem.getLang() === "ar" ? "ar" : "en";
       }
     } catch (_) {}
-    return document.documentElement.getAttribute("lang") === "ar" ? "ar" : "en";
+
+    try {
+      const attr = document.documentElement.getAttribute("lang");
+      if (attr === "ar") return "ar";
+    } catch (_) {}
+
+    return "en";
   }
 
-  function classifyChoice(idx, isCorrect) {
-    if (isCorrect) return "admit";
-    if (idx === 0) return "detached";
-    if (idx === 1) return "excuse";
-    return "deflect";
+  function classifyChoice(idx, choiceObj) {
+    const arch = (choiceObj && (choiceObj.archetype || choiceObj.type)) || "";
+    if (arch === "truth" || arch === "honest" || (choiceObj && choiceObj.isCorrect === true)) {
+      return "truth";
+    }
+    if (arch === "deflect" || arch === "manipulate") {
+      return "manipulation";
+    }
+    if (arch === "evade" || arch === "lie") {
+      return "evasion";
+    }
+    return idx === 0 ? "truth" : "evasion";
   }
 
-  function buildContradictionLine(prev, curr, lang) {
-    if (!prev || !curr) return "";
+  function record(entryOrIdx, choiceObj) {
+    let kind = "evasion";
+    let meta = {};
 
-    if (prev.archetype === "detached" && curr.archetype === "deflect") {
-      return lang === "ar"
-        ? `في المشهد ${prev.sceneId} ادّعيت اللامبالاة، والآن تندفع وتدافع وكأنك ممسوس؛ قناعك يسقط كلما ضاق عليك الخناق.`
-        : `In Scene ${prev.sceneId} you claimed indifference, and now you're swinging defensively—your mask drops the moment pressure tightens.`;
+    if (typeof entryOrIdx === "object" && entryOrIdx !== null) {
+      meta = entryOrIdx;
+      kind = classifyChoice(entryOrIdx.idx ?? entryOrIdx.choiceIndex ?? 0, entryOrIdx);
+    } else {
+      kind = classifyChoice(entryOrIdx, choiceObj);
+      meta = choiceObj || {};
     }
 
-    if (prev.archetype === "excuse" && curr.archetype === "detached") {
-      return lang === "ar"
-        ? `في المشهد ${prev.sceneId} احتميت بالأعذار، والآن تتصنع البرود؛ تغيّر أدواتك لكنك لا تغيّر هروبك.`
-        : `In Scene ${prev.sceneId} you hid behind excuses, now you're faking cold detachment—different cover, same escape.`;
-    }
-
-    if (prev.archetype === "admit" && curr.archetype !== "admit") {
-      return lang === "ar"
-        ? `في المشهد ${prev.sceneId} بدوت صريحاً ثم تراجعت للخلف؛ حتى صدقك مؤقت وخاضع لمزاجك.`
-        : `In Scene ${prev.sceneId} you sounded candid, then pulled back—even your honesty is temporary and conditional.`;
-    }
-
-    if (prev.archetype !== "admit" && curr.archetype === "admit") {
-      return lang === "ar"
-        ? `بعد كل المراوغة في المشهد ${prev.sceneId}، اعترفت الآن—لكن بعد أن فضحتك اختياراتك السابقة.`
-        : `After dodging in Scene ${prev.sceneId}, you admitted it—only after your earlier choices already gave you away.`;
-    }
-
-    if (prev.archetype === curr.archetype && curr.archetype !== "admit") {
-      return lang === "ar"
-        ? `النمط ذاته يتكرر منذ المشهد ${prev.sceneId}؛ تختار الخيار المريح لنفسك وتظن أن أحداً لا يراك.`
-        : `Same pattern since Scene ${prev.sceneId}—picking the comfortable line and pretending no one sees through it.`;
-    }
-
-    return "";
-  }
-
-  function buildEvasionPunish(isCorrect, lang) {
-    if (isCorrect) return "";
-    evasionCount += 1;
-    manipulationCount += 1;
-
-    if (lang === "ar") {
-      return evasionCount >= 3
-        ? `تلاعبك بالإجابات يتكرر (${evasionCount} مرات)؛ لا تختار الحقيقة، بل تنتقي ما يحمي صورتك من الانكسار.`
-        : `اختيارك للخيار المريح تلاعبٌ مكشوف؛ التهرب من الاعتراف هو أكبر دليل على أن الوتر أصابك.`;
-    }
-
-    return evasionCount >= 3
-      ? `Manipulating your answers ${evasionCount} times doesn't hide anything—you're picking whatever keeps your self-image intact.`
-      : `Picking the comfortable line is calculated evasion; dodging the truth proves it hit a nerve.`;
-  }
-
-  function recordChoice(sceneId, idx, isCorrect) {
-    const lang = getLang();
-    const archetype = classifyChoice(idx, isCorrect);
-    const prev = history.length ? history[history.length - 1] : null;
-    const contradiction = buildContradictionLine(prev, { sceneId, archetype }, lang);
-    const evasion = buildEvasionPunish(isCorrect, lang);
-
-    if (prev && prev.archetype !== archetype && !isCorrect) {
-      manipulationCount += 1;
-    }
+    if (kind === "truth") truthCount += 1;
+    else if (kind === "manipulation") manipulationCount += 1;
+    else evasionCount += 1;
 
     history.push({
-      sceneId,
-      idx,
-      isCorrect,
-      archetype
+      kind,
+      chapterIndex: meta.chapterIndex ?? 0,
+      sceneIndex: meta.sceneIndex ?? 0,
+      time: Date.now()
     });
-
-    return [contradiction, evasion].filter(Boolean).join("\n");
   }
 
-  function getSignals() {
-    const len = history.length;
-    const current = len ? { ...history[len - 1] } : null;
-    const previous = len > 1 ? { ...history[len - 2] } : null;
-    return {
-      current,
-      previous,
-      evasionCount,
-      manipulationCount,
-      totalRecorded: len
-    };
+  function recordChoice(entryOrIdx, choiceObj) {
+    record(entryOrIdx, choiceObj);
   }
 
-  function getSessionExpose(score = 0, total = 10) {
+  function buildReaction(entryOrIdx, choiceObj) {
     const lang = getLang();
-    if (!history.length) return "";
-
-    const counts = { detached: 0, excuse: 0, deflect: 0, admit: 0 };
-    history.forEach((h) => {
-      counts[h.archetype] = (counts[h.archetype] || 0) + 1;
-    });
-
-    let dominant = "deflect";
-    let maxVal = -1;
-    Object.keys(counts).forEach((k) => {
-      if (counts[k] > maxVal) {
-        maxVal = counts[k];
-        dominant = k;
-      }
-    });
+    const kind =
+      typeof entryOrIdx === "object" && entryOrIdx !== null
+        ? classifyChoice(entryOrIdx.idx ?? entryOrIdx.choiceIndex ?? 0, entryOrIdx)
+        : classifyChoice(entryOrIdx, choiceObj);
 
     if (lang === "ar") {
-      const manipulationLine = `أعرف أنك كنت تتلاعب بإجاباتك لتبدو أقل هشاشة، وتحاول جاهداً أن تصدّق النسخة المجمّلة التي رسمتها لنفسك (${manipulationCount} مؤشرات تلاعب).`;
-
-      let coreTruth = "حقيقتك التي كنت تجمّلها: تخشى أن تُرى عادياً ومكشوفاً بلا قناع يبرر ترددك وخوفك من النقص.";
-      if (dominant === "detached") {
-        coreTruth = "حقيقتك التي كنت تجمّلها: تتظاهر بالبرود واللامبالاة كي لا يرى أحد كم يوجعك التجاهل وكم تلهث وراء القبول.";
-      } else if (dominant === "excuse") {
-        coreTruth = "حقيقتك التي كنت تجمّلها: تحوّل كل زلة إلى «ظرف» أو «سوء فهم» كي لا تواجه أنك كنت السبب في كثيرٍ مما حدث.";
-      } else if (dominant === "deflect") {
-        coreTruth = "حقيقتك التي كنت تجمّلها: ترفع الهجوم والاعتراض كستار دخاني كلما اقترب أحد من حقيقتك التي تخاف مواجهتها.";
-      } else if (dominant === "admit" && score < Math.ceil(total / 2)) {
-        coreTruth = "حقيقتك التي كنت تجمّلها: تعترف ببعض الحقيقة لتوهم نفسك بالشجاعة، بينما تترك جوهر ضعفك محمياً خلف الستار.";
+      if (kind === "truth") {
+        return truthCount > 1
+          ? "بدأت تعترف، لكن كل اعتراف يكشف مدى هشاشة دفاعك أكثر."
+          : "نقطة واحدة للصدق، لكن هذا لا يعني أنك نجوت من المراقبة.";
       }
-
-      return `${manipulationLine}\n${coreTruth}`;
+      if (kind === "manipulation") {
+        return manipulationCount > 1
+          ? "تحاول قلب الطاولة مرة بعد أخرى، والنتيجة أنك تفضح توترك أكثر."
+          : "تحاول الالتفاف على الكلام؛ واضح أن المواجهة المباشرة تضغط عليك.";
+      }
+      return evasionCount > 1
+        ? "تكرر التهرب وتظن أنني لا ألاحظ؛ كل مراوغة تزيد انكشافك."
+        : "تهرب سريع. أسهل ما فيك هو الهروب من اللحظة.";
     }
 
-    const manipulationLineEn = `I know you were manipulating your answers to look less fragile, trying hard to believe the polished version you built for yourself (${manipulationCount} manipulation signals).`;
-
-    let coreTruthEn = "The truth you were polishing: you fear being seen as ordinary and exposed without a mask to excuse your hesitation.";
-    if (dominant === "detached") {
-      coreTruthEn = "The truth you were polishing: you fake detachment so nobody sees how much being ignored stings and how badly you want validation.";
-    } else if (dominant === "excuse") {
-      coreTruthEn = "The truth you were polishing: you turn every slip into 'circumstances' or 'misunderstanding' so you never face your own role.";
-    } else if (dominant === "deflect") {
-      coreTruthEn = "The truth you were polishing: you throw pushback and deflection up as smoke every time someone gets close to what you fear.";
+    if (kind === "truth") {
+      return truthCount > 1
+        ? "You're admitting more, yet every admission exposes how thin your guard actually is."
+        : "One honest slip. Don't mistake that for being safe.";
     }
+    if (kind === "manipulation") {
+      return manipulationCount > 1
+        ? "Deflecting again only makes how cornered you feel easier to read."
+        : "Trying to twist the angle. You're pushing back because the pressure hit.";
+    }
+    return evasionCount > 1
+      ? "Dodging again. Every time you step back, your hesitation gets louder."
+      : "Quick dodge. Stepping around the question doesn't erase it.";
+  }
 
-    return `${manipulationLineEn}\n${coreTruthEn}`;
+  function getReaction(entryOrIdx, choiceObj) {
+    return buildReaction(entryOrIdx, choiceObj);
+  }
+
+  function getStats() {
+    return {
+      total: history.length,
+      truthCount,
+      evasionCount,
+      manipulationCount
+    };
   }
 
   function reset() {
     history.length = 0;
     evasionCount = 0;
     manipulationCount = 0;
+    truthCount = 0;
   }
 
   return {
+    record,
     recordChoice,
-    getSignals,
-    getSessionExpose,
+    buildReaction,
+    getReaction,
+    getStats,
     reset
   };
 })();
+
+if (typeof window !== "undefined") {
+  window.MirrorSystem = MirrorSystem;
+}
