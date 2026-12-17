@@ -1,312 +1,15 @@
 const GameState = {
-  index: 0,
+  chapterIndex: 0,
+  sceneIndex: 0,
   score: 0,
   tension: 25,
   bpm: 78,
   wrath: false,
-  answered: false,
   lang: "en",
-  answers: [],
-  lastVerdict: "",
-  lastIsCorrect: null,
-  selectedIdx: null
+  choiceMadeInScene: false,
+  lastChoice: null,
+  lastIsCorrect: null
 };
-
-const AR_PHRASES = {
-  "BIG EGO, FRAGILE NERVES": "غرور صاخب وأعصاب هشة",
-  "CURATING YOUR OWN MYTH": "صناعة أسطورتك الخاصة",
-  "EXCUSE ON STANDBY": "الأعذار في وضع الاستعداد",
-  "SECRET SCOREKEEPER": "مراقب النتائج الخفي",
-  "SHARP TONGUE, GLASS JAW": "لسان حاد وفك زجاجي",
-  "MOVING THE GOALPOSTS": "تغيير قواعد اللعبة",
-  "CONVENIENT DETACHMENT": "الانسحاب المريح",
-  "FLEXIBLE CONVICTIONS": "قناعات مرنة",
-  "AFRAID OF BEING FORGETTABLE": "الخوف من أن تُنسى",
-  "THE MASK": "القناع",
-  "ALONE IN THE DARK": "وحيداً في الظلام",
-  "NEEDING APPROVAL": "الحاجة إلى الاستحسان",
-  "Nothing gets under my skin that easily": "لا شيء يستفزني بهذه السهولة",
-  "I just don't waste energy reacting": "لا أهدر طاقتي في ردود الفعل",
-  "Yeah, it stings more than I let on": "نعم، يلسعني الأمر أكثر مما أُظهر",
-  "You're just trying to get a rise out of me": "أنت تحاول فقط إخراجي عن هدوئي",
-  "Everyone manages how they come across": "الجميع يتحكم في الطريقة التي يظهر بها",
-  "There's nothing fake about how I present myself": "لا يوجد شيء مزيف في الطريقة التي أُظهر نفسي بها",
-  "Yeah, I hide the messier parts of myself": "نعم، أُخفي الجوانب الفوضوية من نفسي",
-  "You're reading way too much into nothing": "أنت تبالغ في تفسير أشياء لا تعني شيئاً",
-  "Bad timing and bad luck happen to everyone": "سوء التوقيت والحظ يحدث للجميع",
-  "I had my reasons at the time": "كانت لديّ أسبابي في ذلك الوقت",
-  "Yeah, excuses keep me from looking like the fool": "نعم، الأعذار تمنعني من الظهور بمظهر الأحمق",
-  "You don't know the full picture": "أنت لا تعرف الصورة الكاملة",
-  "I don't compete with anyone": "أنا لا أتنافس مع أحد",
-  "I just notice things naturally": "أنا فقط ألاحظ الأمور بشكل طبيعي",
-  "Yeah, watching others get what I want bothers me": "نعم، رؤية الآخرين يحصلون على ما أريد يزعجني",
-  "That's a cheap shot": "هذه ضربة رخيصة",
-  "I'm fine when people are honest with me": "أكون بخير عندما يكون الناس صادقين معي",
-  "Tone matters just as much as honesty": "النبرة مهمة تماماً مثل الصدق",
-  "Yeah, I hate getting the same energy back": "نعم، أكره أن تُقابلني نفس الطاقة",
-  "You're just being antagonizing for sport": "أنت فقط تستفزني بدافع التسلية",
-  "Choose carefully. Every answer exposes what you try to hide.": "اختر بدقة؛ فكل كلمة هنا محسوبة عليك ولا تمر مرور الكرام.",
-  "YOU CAME BACK INTO THE DARK": "لقد عدت إلى الظلام من جديد",
-  "WELCOME, STRANGER... ALREADY PLAYING TO LOSE": "أهلاً بك أيها الغريب... أنت تلعب لتخسر منذ البداية",
-  "Tap ENTER if you think you can handle it": "اضغط ENTER إذا كنت تظن أنك قادر على تحمّل الأمر",
-  "Ten questions stand between you and the end of this chapter. Every answer leaves a trace.": "عشرة أسئلة تفصلك عن نهاية هذا الفصل، وكل إجابة تترك أثراً."
-};
-
-const AR_WORDS = {
-  "you're": "أنت",
-  "you": "أنت",
-  "your": "الخاص بك",
-  "yours": "لك",
-  "i'm": "أنا",
-  "im": "أنا",
-  "i've": "لقد",
-  "i'll": "سوف",
-  "i": "أنا",
-  "me": "لي",
-  "my": "الخاص بي",
-  "mine": "لي",
-  "we": "نحن",
-  "they": "هم",
-  "them": "لهم",
-  "their": "الخاص بهم",
-  "it's": "إنه",
-  "its": "له",
-  "it": "هو",
-  "that's": "ذلك",
-  "that": "ذلك",
-  "this": "هذا",
-  "these": "هؤلاء",
-  "those": "أولئك",
-  "don't": "لا",
-  "doesn't": "لا",
-  "didn't": "لم",
-  "can't": "لا أستطيع",
-  "won't": "لن",
-  "not": "ليس",
-  "never": "أبداً",
-  "always": "دائماً",
-  "only": "فقط",
-  "just": "فقط",
-  "even": "حتى",
-  "still": "ما زال",
-  "already": "بالفعل",
-  "more": "أكثر",
-  "less": "أقل",
-  "too": "للغاية",
-  "very": "جداً",
-  "really": "حقاً",
-  "actually": "في الواقع",
-  "probably": "على الأرجح",
-  "maybe": "ربما",
-  "why": "لماذا",
-  "what": "ماذا",
-  "when": "متى",
-  "where": "أين",
-  "who": "من",
-  "how": "كيف",
-  "because": "لأن",
-  "if": "إذا",
-  "but": "لكن",
-  "and": "و",
-  "or": "أو",
-  "with": "مع",
-  "without": "بدون",
-  "about": "عن",
-  "into": "إلى داخل",
-  "from": "من",
-  "for": "من أجل",
-  "in": "في",
-  "on": "على",
-  "at": "عند",
-  "to": "إلى",
-  "of": "من",
-  "is": "هو",
-  "are": "هم",
-  "was": "كان",
-  "were": "كانوا",
-  "be": "يكون",
-  "been": "كان",
-  "have": "لدي",
-  "has": "لديه",
-  "had": "كان لديه",
-  "do": "أفعل",
-  "does": "يفعل",
-  "did": "فعل",
-  "say": "تقول",
-  "says": "يقول",
-  "said": "قال",
-  "tell": "أخبر",
-  "told": "أخبر",
-  "know": "تعرف",
-  "knew": "عرفت",
-  "think": "تظن",
-  "thought": "ظننت",
-  "feel": "تشعر",
-  "felt": "شعرت",
-  "want": "تريد",
-  "wanted": "أردت",
-  "need": "تحتاج",
-  "hide": "تخفي",
-  "hiding": "الاختباء",
-  "lie": "كذبة",
-  "lies": "أكاذيب",
-  "lying": "الكذب",
-  "truth": "الحقيقة",
-  "honest": "صادق",
-  "honesty": "الصدق",
-  "fake": "مزيف",
-  "real": "حقيقي",
-  "dark": "الظلام",
-  "darkness": "الظلمة",
-  "fear": "الخوف",
-  "afraid": "خائف",
-  "alone": "وحيداً",
-  "breath": "النفس",
-  "breathing": "يتنفس",
-  "heart": "القلب",
-  "pulse": "النبض",
-  "tension": "التوتر",
-  "wrath": "الغضب",
-  "anger": "الغضب",
-  "angry": "غاضب",
-  "mad": "غاضب",
-  "hurt": "يؤلم",
-  "pain": "الألم",
-  "nerve": "وتر",
-  "nerves": "الأعصاب",
-  "fragile": "هش",
-  "ego": "الغرور",
-  "mask": "القناع",
-  "secret": "سر",
-  "secrets": "أسرار",
-  "word": "كلمة",
-  "words": "كلمات",
-  "answer": "إجابة",
-  "question": "سؤال",
-  "chapter": "فصل",
-  "scene": "مشهد",
-  "end": "النهاية",
-  "score": "النتيجة",
-  "win": "تفوز",
-  "lose": "تخسر",
-  "lost": "خسرت",
-  "expelled": "مطرود",
-  "trash": "نفاية",
-  "out": "للخارج",
-  "get": "احصل",
-  "got": "حصلت",
-  "make": "اصنع",
-  "made": "صنع",
-  "take": "خذ",
-  "took": "أخذ",
-  "give": "أعطِ",
-  "gave": "أعطى",
-  "see": "ترى",
-  "saw": "رأى",
-  "hear": "تسمع",
-  "heard": "سمع",
-  "watch": "راقب",
-  "watching": "يراقب",
-  "wait": "انتظر",
-  "waiting": "ينتظر",
-  "break": "ينكسر",
-  "broken": "مكسور",
-  "pathetic": "بائس",
-  "cheap": "رخيص",
-  "shot": "ضربة",
-  "knife": "السكين",
-  "blade": "النصل",
-  "blood": "الدم",
-  "voice": "الصوت",
-  "sound": "الصوت",
-  "eye": "العين",
-  "eyes": "العيون",
-  "mind": "العقل",
-  "head": "الرأس",
-  "face": "الوجه",
-  "hand": "اليد",
-  "hands": "الأيدي",
-  "people": "الناس",
-  "person": "شخص",
-  "stranger": "غريب",
-  "someone": "شخص ما",
-  "everyone": "الجميع",
-  "nothing": "لا شيء",
-  "everything": "كل شيء",
-  "something": "شيء ما",
-  "way": "طريقة",
-  "time": "الوقت",
-  "moment": "لحظة",
-  "now": "الآن",
-  "here": "هنا",
-  "there": "هناك",
-  "back": "للخلف",
-  "again": "مجدداً",
-  "before": "قبل",
-  "after": "بعد",
-  "every": "كل",
-  "all": "كل",
-  "any": "أي",
-  "some": "بعض",
-  "no": "لا",
-  "yes": "نعم",
-  "yeah": "نعم"
-};
-
-const CORRECT_REPLIES = [
-  "Hit a nerve, didn't it? At least you admitted the knife is real.",
-  "Finally a crack of honesty. Don't look so proud—92 still sees through the rest.",
-  "That one actually touched the truth. Keep going before your composure slips.",
-  "You dropped the shield for half a second. Interesting how quiet the room gets after that."
-];
-
-const WRONG_REPLIES = [
-  "PATHETIC LIE. You aren't alone in that dark—it's breathing in sync with your fear and waiting for you to break.",
-  "Your voice trembled before the sentence even finished. 92 heard every word you tried to swallow.",
-  "Defensive and loud. That's usually what people do when the truth gets too close.",
-  "Try hiding behind that line again. The pressure in the room just went up."
-];
-
-function cleanStrayDots(str) {
-  if (typeof str !== "string") return "";
-  return str
-    .split("\n")
-    .map((line) =>
-      line
-        .replace(/^\s*\.+\s*/g, "")
-        .replace(/\s+\.+(\s|$)/g, "$1")
-        .replace(/([A-Za-z\u0600-\u06FF])\s+\.([A-Za-z\u0600-\u06FF])/g, "$1. $2")
-        .trim()
-    )
-    .filter(Boolean)
-    .join("\n");
-}
-
-function translateToArabicSmart(text) {
-  const cleaned = cleanStrayDots(text);
-  if (!cleaned) return "";
-
-  const exact = AR_PHRASES[cleaned] || AR_PHRASES[cleaned.toUpperCase()];
-  if (exact) return exact;
-
-  let out = cleaned;
-  const phraseEntries = Object.entries(AR_PHRASES).sort((a, b) => b[0].length - a[0].length);
-  for (const [en, ar] of phraseEntries) {
-    const escaped = en.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    const regex = new RegExp(escaped, "gi");
-    out = out.replace(regex, ar);
-  }
-
-  out = out.replace(/[A-Za-z']+/g, (token) => {
-    const lower = token.toLowerCase();
-    if (AR_WORDS[lower]) return AR_WORDS[lower];
-    const trimmed = lower.replace(/^'+|'+$/g, "");
-    if (AR_WORDS[trimmed]) return AR_WORDS[trimmed];
-    return token;
-  });
-
-  return cleanStrayDots(out);
-}
 
 function safeCall(obj, method, ...args) {
   try {
@@ -337,32 +40,19 @@ function getChaptersList() {
   return [];
 }
 
-function resolveChoiceCorrectness(chosen, idx) {
-  if (!chosen || typeof chosen !== "object") return idx === 0;
-  if (typeof chosen.isCorrect === "boolean") return chosen.isCorrect;
-  if (typeof chosen.correct === "boolean") return chosen.correct;
-  if (typeof chosen.is_correct === "boolean") return chosen.is_correct;
-  if (typeof chosen.right === "boolean") return chosen.right;
-  if (typeof chosen.score === "number") return chosen.score > 0;
-  if (typeof chosen.points === "number") return chosen.points > 0;
-  if (chosen.archetype === "truth" || chosen.archetype === "honest" || chosen.type === "truth") {
-    return true;
+function getUIText(key) {
+  if (typeof Translate !== "undefined" && typeof Translate.ui === "function") {
+    return Translate.ui(key, GameState.lang);
   }
-  if (chosen.archetype === "evade" || chosen.archetype === "lie" || chosen.type === "lie") {
-    return false;
-  }
-  return idx === 2 || idx === 0;
+  return "";
 }
 
-function getTextByLang(item, field) {
-  if (!item) return "";
-  const raw =
-    GameState.lang === "ar"
-      ? item[`${field}_ar`] || item[`${field}Ar`] || item[field] || ""
-      : item[`${field}_en`] || item[`${field}En`] || item[field] || "";
-
-  const cleaned = cleanStrayDots(raw);
-  return GameState.lang === "ar" ? translateToArabicSmart(cleaned) : cleaned;
+function getObjField(obj, key) {
+  if (!obj) return "";
+  if (typeof Translate !== "undefined" && typeof Translate.field === "function") {
+    return Translate.field(obj, key, GameState.lang);
+  }
+  return GameState.lang === "ar" ? (obj[`${key}_ar`] || obj[key] || "") : (obj[`${key}_en`] || obj[key] || "");
 }
 
 function applyLangDirection() {
@@ -370,39 +60,17 @@ function applyLangDirection() {
   document.documentElement.lang = isAr ? "ar" : "en";
   document.documentElement.dir = isAr ? "rtl" : "ltr";
 
-  const langBtn = document.getElementById("langToggleBtn");
-  if (langBtn) {
-    langBtn.textContent = isAr ? "ENGLISH" : "العربية";
-  }
-
-  const enterSub = document.querySelector(".enter-sub");
-  const enterHint = document.querySelector(".enter-hint");
-  const leadEl = document.querySelector("#view-start .lead");
-  const beginSpan = document.querySelector("#beginChapterBtn span:last-child");
-
-  if (enterSub) {
-    enterSub.textContent = isAr
-      ? translateToArabicSmart("WELCOME, STRANGER... ALREADY PLAYING TO LOSE")
-      : "WELCOME, STRANGER... ALREADY PLAYING TO LOSE";
-  }
-  if (enterHint) {
-    enterHint.textContent = isAr
-      ? translateToArabicSmart("Tap ENTER if you think you can handle it")
-      : "Tap ENTER if you think you can handle it";
-  }
-  if (leadEl) {
-    leadEl.textContent = isAr
-      ? translateToArabicSmart("Ten questions stand between you and the end of this chapter. Every answer leaves a trace.")
-      : "Ten questions stand between you and the end of this chapter. Every answer leaves a trace.";
-  }
-  if (beginSpan) {
-    beginSpan.textContent = isAr ? "ابدأ الفصل" : "Begin Chapter";
+  if (typeof Translate !== "undefined" && typeof Translate.applyDirection === "function") {
+    Translate.applyDirection(GameState.lang);
+  } else {
+    const langBtn = document.getElementById("langToggleBtn");
+    if (langBtn) langBtn.textContent = isAr ? "ENGLISH" : "العربية";
   }
 }
 
 function updateDreadAtmosphere(tension, isWrath) {
   const normalized = Math.max(0, Math.min(100, tension)) / 100;
-  const opacity = (0.14 + normalized * 0.42).toFixed(2);
+  const opacity = (0.15 + normalized * 0.42).toFixed(2);
   const pulseSec = (2.6 - normalized * 1.45).toFixed(2);
 
   document.documentElement.style.setProperty("--dread-opacity", opacity);
@@ -416,25 +84,35 @@ function showView(viewId) {
   if (el) el.classList.add("active");
 }
 
-function spawnPinkSoftHearts(count = 12) {
+function spawnPinkSoftHearts(count = 7) {
   const container = document.getElementById("yandereHearts");
   if (!container) return;
 
-  const softSymbols = ["♡", "♥", "❥"];
-
   for (let i = 0; i < count; i += 1) {
-    const heart = document.createElement("span");
-    heart.className = "pink-soft-heart";
-    heart.textContent = softSymbols[i % softSymbols.length];
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("fill", "currentColor");
+    svg.classList.add("pink-heart-svg");
 
-    heart.style.left = `${Math.round(Math.random() * 88 + 6)}%`;
-    heart.style.bottom = `${Math.round(Math.random() * 22 + 6)}%`;
-    heart.style.fontSize = `${Math.round(Math.random() * 8 + 13)}px`;
-    heart.style.setProperty("--dur", `${(Math.random() * 1.0 + 2.1).toFixed(2)}s`);
-    heart.style.setProperty("--drift-x", `${Math.round((Math.random() - 0.5) * 26)}px`);
+    const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    path.setAttribute(
+      "d",
+      "M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"
+    );
+    svg.appendChild(path);
 
-    container.appendChild(heart);
-    window.setTimeout(() => heart.remove(), 3300);
+    const sizePx = Math.round(Math.random() * 8 + 16);
+    const durSec = (Math.random() * 0.9 + 2.0).toFixed(2);
+    const driftX = `${Math.round((Math.random() - 0.5) * 32)}px`;
+
+    svg.style.left = `${Math.round(Math.random() * 80 + 10)}%`;
+    svg.style.bottom = `${Math.round(Math.random() * 18 + 8)}%`;
+    svg.style.setProperty("--size", `${sizePx}px`);
+    svg.style.setProperty("--dur", `${durSec}s`);
+    svg.style.setProperty("--drift-x", driftX);
+
+    container.appendChild(svg);
+    window.setTimeout(() => svg.remove(), 3100);
   }
 }
 
@@ -461,7 +139,7 @@ function triggerSensoryHit(isWrong = false) {
       try { navigator.vibrate([45, 50, 75]); } catch (_) {}
     }
   } else {
-    spawnPinkSoftHearts(12);
+    spawnPinkSoftHearts(7);
   }
 
   if (typeof Atmosphere !== "undefined") {
@@ -471,7 +149,7 @@ function triggerSensoryHit(isWrong = false) {
 
 function updateHeartsRow() {
   const t = Number(GameState.tension) || 0;
-  const hearts = t >= 85 ? "❥" : t >= 55 ? "❥ ❥" : "❥ ❥ ❥";
+  const hearts = t >= 85 ? "♥" : t >= 55 ? "♥ ♥" : "♥ ♥ ♥";
   document.querySelectorAll(".hearts-row").forEach((row) => {
     row.textContent = hearts;
   });
@@ -481,7 +159,6 @@ function renderHUD() {
   const t = Math.max(0, Math.min(100, Number(GameState.tension) || 0));
   const bpm = Math.max(55, Math.min(195, Number(GameState.bpm) || 78));
   const isWrath = Boolean(GameState.wrath || t >= 70);
-  const isAr = GameState.lang === "ar";
 
   updateDreadAtmosphere(t, isWrath);
 
@@ -501,13 +178,22 @@ function renderHUD() {
   if (startTensionLabel) startTensionLabel.textContent = `${t}%`;
   if (tensionBar) tensionBar.style.width = `${t}%`;
   if (footerMode) {
-    footerMode.textContent = isAr
-      ? (isWrath ? "الحالة: احتدام" : "الحالة: هدوء")
-      : (isWrath ? "STATE: WRATH" : "STATE: CALM");
+    footerMode.textContent = isWrath
+      ? (getUIText("stateWrath") || "STATE: WRATH")
+      : (getUIText("stateCalm") || "STATE: CALM");
   }
   if (footerScore) footerScore.textContent = `SCORE: ${GameState.score}`;
-  if (restartBtn) restartBtn.textContent = isAr ? "إعادة البدء" : "RESTART";
-  if (nextBtn) nextBtn.textContent = isAr ? "الفصل التالي" : "NEXT CHAPTER";
+  if (restartBtn) restartBtn.textContent = getUIText("restart") || "RESTART";
+
+  if (nextBtn) {
+    const chapters = getChaptersList();
+    const ch = chapters[GameState.chapterIndex];
+    const scenes = ch && Array.isArray(ch.scenes) ? ch.scenes : [];
+    const atEndOfChapter = GameState.sceneIndex >= scenes.length - 1;
+    nextBtn.textContent = atEndOfChapter
+      ? (getUIText("nextChapter") || "NEXT CHAPTER")
+      : (getUIText("nextScene") || "CONTINUE");
+  }
 
   updateHeartsRow();
 
@@ -520,109 +206,90 @@ function renderHUD() {
   }
 }
 
-function buildChoiceReactionText(ch, chosen, idx, isCorrect, record) {
-  const direct =
-    getTextByLang(chosen, "verdict") ||
-    getTextByLang(chosen, "response") ||
-    getTextByLang(chosen, "reply") ||
-    getTextByLang(chosen, "reaction") ||
-    "";
-
-  const verdict =
-    (typeof Verdicts !== "undefined" &&
-      (safeCall(Verdicts, "build", ch, chosen, GameState) ||
-        safeCall(Verdicts, "getVerdict", ch, chosen, GameState) ||
-        safeCall(Verdicts, "evaluate", ch, chosen, GameState))) ||
-    "";
-
-  const mirror =
-    (typeof MirrorSystem !== "undefined" &&
-      (safeCall(MirrorSystem, "getReaction", record, GameState) ||
-        safeCall(MirrorSystem, "buildReaction", record, GameState))) ||
-    "";
-
-  const pool = isCorrect ? CORRECT_REPLIES : WRONG_REPLIES;
-  const dynamicLine = pool[(GameState.index + idx) % pool.length];
-
-  const merged = [direct || verdict, mirror].filter(Boolean).join("\n\n");
-  return cleanStrayDots(merged || dynamicLine);
-}
-
 function renderScene() {
   const chapters = getChaptersList();
   if (!chapters.length) return;
 
-  if (GameState.index >= chapters.length) {
+  if (GameState.chapterIndex >= chapters.length) {
     showEndScreen();
     return;
   }
 
-  GameState.answered = false;
-  GameState.lastVerdict = "";
-  GameState.lastIsCorrect = null;
-  GameState.selectedIdx = null;
+  const ch = chapters[GameState.chapterIndex];
+  const scenes = Array.isArray(ch.scenes) ? ch.scenes : [];
 
-  const ch = chapters[GameState.index];
-  const padded = String(GameState.index + 1).padStart(2, "0");
-  const totalPadded = String(chapters.length).padStart(2, "0");
-  const isAr = GameState.lang === "ar";
-
-  const eyebrowEl = document.getElementById("chapterEyebrow");
-  const titleEl = document.getElementById("sceneTitle");
-  const promptEl = document.getElementById("scenePrompt");
-  const choicesList = document.getElementById("choicesList");
-  const verdictBox = document.getElementById("verdictBox");
-  const nextBtn = document.getElementById("nextBtn");
-
-  const chapterHeading = getTextByLang(ch, "chapter") || getTextByLang(ch, "eyebrow") || `CHAPTER ${padded}`;
-  if (eyebrowEl) {
-    eyebrowEl.textContent = isAr
-      ? `الفصل ${padded} / ${totalPadded} // ${chapterHeading}`
-      : `CHAPTER ${padded} / ${totalPadded} // ${chapterHeading}`;
+  if (GameState.sceneIndex >= scenes.length) {
+    GameState.chapterIndex += 1;
+    GameState.sceneIndex = 0;
+    renderScene();
+    return;
   }
-  if (titleEl) titleEl.textContent = getTextByLang(ch, "title") || `CHAPTER ${padded}`;
-  if (promptEl) promptEl.textContent = getTextByLang(ch, "prompt") || "";
+
+  const sceneItem = scenes[GameState.sceneIndex];
+  GameState.choiceMadeInScene = false;
+  GameState.lastChoice = null;
+  GameState.lastIsCorrect = null;
+
+  if (typeof Translate !== "undefined" && typeof Translate.applyChapterHeader === "function") {
+    Translate.applyChapterHeader(ch, GameState.chapterIndex, chapters.length, GameState.lang);
+  }
+
+  if (typeof Translate !== "undefined" && typeof Translate.applySceneItem === "function") {
+    Translate.applySceneItem(sceneItem, GameState.lang);
+  } else {
+    const promptEl = document.getElementById("scenePrompt");
+    if (promptEl && sceneItem) {
+      promptEl.textContent =
+        sceneItem.type === "choice"
+          ? getObjField(sceneItem, "prompt")
+          : getObjField(sceneItem, "text");
+    }
+  }
+
+  const verdictBox = document.getElementById("verdictBox");
+  const choicesList = document.getElementById("choicesList");
+  const nextBtn = document.getElementById("nextBtn");
 
   if (verdictBox) {
     verdictBox.classList.remove("alert");
-    const rawForecast =
-      (typeof DreadSystem !== "undefined" &&
-        (safeCall(DreadSystem, "getForecast", ch, GameState) ||
-          safeCall(DreadSystem, "buildForecast", ch, GameState))) ||
-      "Choose carefully. Every answer exposes what you try to hide.";
-    const cleanedForecast = cleanStrayDots(rawForecast);
-    verdictBox.textContent = isAr ? translateToArabicSmart(cleanedForecast) : cleanedForecast;
-  }
-
-  if (nextBtn) {
-    nextBtn.style.display = "none";
-    nextBtn.textContent = isAr ? "الفصل التالي" : "NEXT CHAPTER";
+    verdictBox.textContent = getUIText("defaultVerdict");
   }
 
   if (choicesList) {
     choicesList.innerHTML = "";
-    const choices = Array.isArray(ch.choices) ? ch.choices : [];
-    choices.forEach((choice, idx) => {
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "choice-item";
+  }
 
-      const ico = document.createElement("span");
-      ico.className = "ico";
-      ico.setAttribute("aria-hidden", "true");
-      ico.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7z"/></svg>`;
+  if (sceneItem && sceneItem.type === "choice" && Array.isArray(sceneItem.choices)) {
+    if (nextBtn) nextBtn.style.display = "none";
 
-      const labelEl = document.createElement("span");
-      labelEl.textContent = getTextByLang(choice, "label") || `Option ${idx + 1}`;
+    if (choicesList) {
+      sceneItem.choices.forEach((choice, idx) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "choice-item";
 
-      btn.appendChild(ico);
-      btn.appendChild(labelEl);
-      btn.addEventListener("click", () => {
-        unlockAudioSafely();
-        selectAnswer(idx, btn);
+        const ico = document.createElement("span");
+        ico.className = "ico";
+        ico.setAttribute("aria-hidden", "true");
+        ico.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7z"/></svg>`;
+
+        const labelEl = document.createElement("span");
+        labelEl.textContent = getObjField(choice, "text") || `Option ${idx + 1}`;
+
+        btn.appendChild(ico);
+        btn.appendChild(labelEl);
+        btn.addEventListener("click", () => {
+          unlockAudioSafely();
+          selectSceneChoice(choice, btn);
+        });
+        choicesList.appendChild(btn);
       });
-      choicesList.appendChild(btn);
-    });
+    }
+  } else {
+    if (nextBtn) {
+      nextBtn.style.display = "inline-flex";
+      nextBtn.style.justifyContent = "center";
+    }
   }
 
   renderHUD();
@@ -632,38 +299,24 @@ function renderScene() {
   }
 }
 
-function selectAnswer(idx, btn) {
+function selectSceneChoice(choice, btn) {
   unlockAudioSafely();
+  if (!choice) return;
 
-  const chapters = getChaptersList();
-  const ch = chapters[GameState.index] || {};
-  const choices = Array.isArray(ch.choices) ? ch.choices : [];
-  const chosen = choices[idx] || {};
-  const isCorrect = resolveChoiceCorrectness(chosen, idx);
-  const isAr = GameState.lang === "ar";
-  const isFirstPickInScene = !GameState.answered;
+  const isCorrect = Boolean(choice.isCorrect);
+  const firstTime = !GameState.choiceMadeInScene;
 
-  GameState.answered = true;
-  GameState.selectedIdx = idx;
+  GameState.choiceMadeInScene = true;
+  GameState.lastChoice = choice;
+  GameState.lastIsCorrect = isCorrect;
 
-  document.querySelectorAll("#choicesList .choice-item").forEach((b, i) => {
+  document.querySelectorAll("#choicesList .choice-item").forEach((b) => {
     b.classList.remove("is-correct", "is-wrong", "is-dimmed");
-    if (i !== idx) {
-      b.classList.add("is-dimmed");
-    }
+    if (b !== btn) b.classList.add("is-dimmed");
   });
 
-  const record = {
-    chapterIndex: GameState.index,
-    choiceIndex: idx,
-    label: getTextByLang(chosen, "label") || chosen.label || "",
-    isCorrect,
-    archetype: chosen.archetype || (isCorrect ? "truth" : "evade")
-  };
-  GameState.answers.push(record);
-
   if (isCorrect) {
-    if (isFirstPickInScene) GameState.score += 1;
+    if (firstTime) GameState.score += 1;
     GameState.tension = Math.max(10, Math.min(100, GameState.tension - 3));
     GameState.bpm = Math.max(68, Math.min(185, GameState.bpm - 3));
     if (GameState.tension < 70) GameState.wrath = false;
@@ -677,27 +330,9 @@ function selectAnswer(idx, btn) {
     triggerSensoryHit(true);
   }
 
-  if (typeof MirrorSystem !== "undefined") {
-    safeCall(MirrorSystem, "recordChoice", record);
-    safeCall(MirrorSystem, "record", record);
-  }
-
-  if (typeof ExpressionEngine !== "undefined") {
-    safeCall(ExpressionEngine, "handleAnswer", {
-      chapterIndex: GameState.index,
-      idx,
-      isCorrect,
-      archetype: record.archetype
-    });
-  }
-
-  const combinedRaw = buildChoiceReactionText(ch, chosen, idx, isCorrect, record);
-  GameState.lastVerdict = combinedRaw;
-  GameState.lastIsCorrect = isCorrect;
-
   const verdictBox = document.getElementById("verdictBox");
   if (verdictBox) {
-    verdictBox.textContent = isAr ? translateToArabicSmart(combinedRaw) : combinedRaw;
+    verdictBox.textContent = getObjField(choice, "response");
     verdictBox.classList.toggle("alert", !isCorrect);
   }
 
@@ -707,42 +342,55 @@ function selectAnswer(idx, btn) {
     nextBtn.style.justifyContent = "center";
   }
 
+  if (typeof ExpressionEngine !== "undefined") {
+    safeCall(ExpressionEngine, "handleAnswer", {
+      chapterIndex: GameState.chapterIndex,
+      sceneIndex: GameState.sceneIndex,
+      isCorrect,
+      archetype: choice.archetype || (isCorrect ? "truth" : "evade")
+    });
+  }
+
   renderHUD();
 }
 
-function goToNextScene() {
+function advanceScene() {
   unlockAudioSafely();
+  const chapters = getChaptersList();
+  if (!chapters.length) return;
+
+  const ch = chapters[GameState.chapterIndex];
+  const scenes = ch && Array.isArray(ch.scenes) ? ch.scenes : [];
+
   const card = document.getElementById("storyCard");
+  const stepForward = () => {
+    if (GameState.sceneIndex + 1 < scenes.length) {
+      GameState.sceneIndex += 1;
+      renderScene();
+    } else if (GameState.chapterIndex + 1 < chapters.length) {
+      GameState.chapterIndex += 1;
+      GameState.sceneIndex = 0;
+      renderScene();
+    } else {
+      showEndScreen();
+    }
+  };
+
   if (card) {
     card.classList.add("scene-transitioning");
     window.setTimeout(() => {
-      GameState.index += 1;
-      const chapters = getChaptersList();
-      if (GameState.index >= chapters.length) {
-        showEndScreen();
-      } else {
-        renderScene();
-      }
+      stepForward();
       card.classList.remove("scene-transitioning");
-    }, 220);
-    return;
-  }
-
-  GameState.index += 1;
-  const chapters = getChaptersList();
-  if (GameState.index >= chapters.length) {
-    showEndScreen();
+    }, 180);
   } else {
-    renderScene();
+    stepForward();
   }
 }
 
 function showEndScreen() {
   const chapters = getChaptersList();
-  const total = chapters.length || 10;
-  const score = GameState.score;
+  const totalChapters = chapters.length || 10;
   const isAr = GameState.lang === "ar";
-  const expulsionPct = Math.max(0, Math.min(100, Math.round(((total - score) / total) * 100)));
 
   const endTitle = document.getElementById("endTitle");
   const endSummary = document.getElementById("endSummary");
@@ -750,111 +398,93 @@ function showEndScreen() {
   const expulsionBar = document.getElementById("expulsionBar");
   const expulsionTaunt = document.getElementById("expulsionTaunt");
 
+  const expelled = GameState.score < Math.ceil(totalChapters * 0.5);
+  const pct = expelled ? 100 : Math.max(25, Math.min(85, 100 - GameState.score * 8));
+
   if (endTitle) {
-    endTitle.textContent = isAr
-      ? (score >= Math.ceil(total * 0.6) ? "92 بالكاد رفعت صوتها أمامك" : "92 سمعت كل شرخ في دفاعك")
-      : (score >= Math.ceil(total * 0.6) ? "92 BARELY HAD TO RAISE HER VOICE" : "92 HEARD EVERY CRACK IN YOUR GUARD");
+    endTitle.textContent = expelled
+      ? (getUIText("endTitleLow") || "92 HEARD EVERY CRACK IN YOUR GUARD")
+      : (getUIText("endTitleHigh") || "92 BARELY HAD TO RAISE HER VOICE");
   }
+
   if (endSummary) {
     endSummary.textContent = isAr
-      ? `النتيجة: ${score}/${total} — التوتر: ${GameState.tension}% — النبض: ${GameState.bpm} BPM.`
-      : `Score: ${score}/${total} — Tension: ${GameState.tension}% — Pulse: ${GameState.bpm} BPM.`;
+      ? `الفصول: ${totalChapters}/${totalChapters} — النقاط: ${GameState.score} — التوتر: ${GameState.tension}% — النبض: ${GameState.bpm} BPM.`
+      : `Chapters: ${totalChapters}/${totalChapters} — Score: ${GameState.score} — Tension: ${GameState.tension}% — Pulse: ${GameState.bpm} BPM.`;
   }
+
   if (expulsionValue) {
-    expulsionValue.textContent =
-      expulsionPct >= 50 ? `${expulsionPct}% — EXPELLED` : `${expulsionPct}% — CONTAINED`;
+    expulsionValue.textContent = expelled ? `${pct}% — EXPELLED` : `${pct}% — CONTAINED`;
   }
+
   if (expulsionBar) {
-    expulsionBar.style.width = `${expulsionPct}%`;
+    expulsionBar.style.width = `${pct}%`;
   }
+
   if (expulsionTaunt) {
-    expulsionTaunt.textContent =
-      expulsionPct >= 50
-        ? (isAr
-            ? "طُردت. كل هذه الثقة المصطنعة وفي النهاية انتهى بك الأمر مطروحاً كالنفاية. اخرج."
-            : "EXPELLED. ALL THAT FAKE CONFIDENCE AND YOU STILL ENDED UP THROWN OUT LIKE TRASH. GET OUT.")
-        : (isAr
-            ? "نجوت في هذه الجولة. لا تخلط بين النجاة والأمان."
-            : "YOU SURVIVED THIS ROUND. DON'T MISTAKE SURVIVAL FOR SAFETY.");
+    expulsionTaunt.textContent = expelled
+      ? getUIText("endExpelled")
+      : getUIText("endContained");
   }
 
   showView("view-end");
   renderHUD();
 
   if (typeof ExpressionEngine !== "undefined") {
-    safeCall(ExpressionEngine, "onEndScreen", score, total);
+    safeCall(ExpressionEngine, "onEndScreen", GameState.score, totalChapters);
   }
 }
 
 function resetGameState() {
-  GameState.index = 0;
+  GameState.chapterIndex = 0;
+  GameState.sceneIndex = 0;
   GameState.score = 0;
   GameState.tension = 25;
   GameState.bpm = 78;
   GameState.wrath = false;
-  GameState.answered = false;
-  GameState.answers = [];
-  GameState.lastVerdict = "";
+  GameState.choiceMadeInScene = false;
+  GameState.lastChoice = null;
   GameState.lastIsCorrect = null;
-  GameState.selectedIdx = null;
 
-  if (typeof MirrorSystem !== "undefined") safeCall(MirrorSystem, "reset");
   if (typeof ExpressionEngine !== "undefined") safeCall(ExpressionEngine, "reset");
-
   renderHUD();
 }
 
 function refreshActiveLanguage() {
   applyLangDirection();
+
   const storyActive = document.getElementById("view-story")?.classList.contains("active");
   const endActive = document.getElementById("view-end")?.classList.contains("active");
 
   if (storyActive) {
     const chapters = getChaptersList();
-    const ch = chapters[GameState.index];
-    if (!ch) return;
+    const ch = chapters[GameState.chapterIndex];
+    const scenes = ch && Array.isArray(ch.scenes) ? ch.scenes : [];
+    const sceneItem = scenes[GameState.sceneIndex];
 
-    const padded = String(GameState.index + 1).padStart(2, "0");
-    const totalPadded = String(chapters.length).padStart(2, "0");
-    const isAr = GameState.lang === "ar";
-
-    const eyebrowEl = document.getElementById("chapterEyebrow");
-    const titleEl = document.getElementById("sceneTitle");
-    const promptEl = document.getElementById("scenePrompt");
-    const verdictBox = document.getElementById("verdictBox");
-
-    const chapterHeading = getTextByLang(ch, "chapter") || getTextByLang(ch, "eyebrow") || `CHAPTER ${padded}`;
-    if (eyebrowEl) {
-      eyebrowEl.textContent = isAr
-        ? `الفصل ${padded} / ${totalPadded} // ${chapterHeading}`
-        : `CHAPTER ${padded} / ${totalPadded} // ${chapterHeading}`;
+    if (ch && typeof Translate !== "undefined" && typeof Translate.applyChapterHeader === "function") {
+      Translate.applyChapterHeader(ch, GameState.chapterIndex, chapters.length, GameState.lang);
     }
-    if (titleEl) titleEl.textContent = getTextByLang(ch, "title");
-    if (promptEl) promptEl.textContent = getTextByLang(ch, "prompt");
 
-    const choiceButtons = Array.from(document.querySelectorAll("#choicesList .choice-item"));
-    const choices = Array.isArray(ch.choices) ? ch.choices : [];
-    choiceButtons.forEach((btn, idx) => {
-      const span = btn.querySelector("span:last-child");
-      if (span && choices[idx]) {
-        span.textContent = getTextByLang(choices[idx], "label");
-      }
-    });
+    if (sceneItem && typeof Translate !== "undefined" && typeof Translate.applySceneItem === "function") {
+      Translate.applySceneItem(sceneItem, GameState.lang);
+    }
 
+    if (sceneItem && sceneItem.type === "choice" && Array.isArray(sceneItem.choices)) {
+      const choiceSpans = document.querySelectorAll("#choicesList .choice-item span:last-child");
+      choiceSpans.forEach((span, idx) => {
+        if (sceneItem.choices[idx]) {
+          span.textContent = getObjField(sceneItem.choices[idx], "text");
+        }
+      });
+    }
+
+    const verdictBox = document.getElementById("verdictBox");
     if (verdictBox) {
-      if (GameState.answered && GameState.lastVerdict) {
-        verdictBox.textContent = isAr
-          ? translateToArabicSmart(GameState.lastVerdict)
-          : GameState.lastVerdict;
-      } else {
-        const rawForecast =
-          (typeof DreadSystem !== "undefined" &&
-            (safeCall(DreadSystem, "getForecast", ch, GameState) ||
-              safeCall(DreadSystem, "buildForecast", ch, GameState))) ||
-          "Choose carefully. Every answer exposes what you try to hide.";
-        const cleanedForecast = cleanStrayDots(rawForecast);
-        verdictBox.textContent = isAr ? translateToArabicSmart(cleanedForecast) : cleanedForecast;
-      }
+      verdictBox.textContent =
+        GameState.choiceMadeInScene && GameState.lastChoice
+          ? getObjField(GameState.lastChoice, "response")
+          : getUIText("defaultVerdict");
     }
 
     renderHUD();
@@ -890,7 +520,7 @@ function bindUIEvents() {
   }
 
   if (nextBtn) {
-    nextBtn.addEventListener("click", goToNextScene);
+    nextBtn.addEventListener("click", advanceScene);
   }
 
   if (restartBtn) {
