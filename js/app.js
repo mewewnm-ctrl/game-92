@@ -11,7 +11,7 @@ const GameState = {
   lastIsCorrect: null
 };
 
-const AR_DICT = {
+const AR_PHRASES = {
   "BIG EGO, FRAGILE NERVES": "غرور صاخب وأعصاب هشة",
   "CURATING YOUR OWN MYTH": "صناعة أسطورتك الخاصة",
   "EXCUSE ON STANDBY": "الأعذار في وضع الاستعداد",
@@ -46,7 +46,212 @@ const AR_DICT = {
   "You're just being antagonizing for sport": "أنت فقط تستفزني بدافع التسلية",
   "Choose carefully. Every answer exposes what you try to hide.": "اختر بدقة؛ فكل كلمة هنا محسوبة عليك ولا تمر مرور الكرام.",
   "Hit a nerve, didn't it? At least you admitted the knife is real.": "أصاب وتراً حساساً، أليس كذلك؟ على الأقل اعترفت أن النصل حقيقي.",
-  "PATHETIC LIE. You aren't alone in that dark—it's breathing in sync with your fear and waiting for you to break.": "كذبة بائسة. أنت لست وحدك في هذا الظلام؛ إنه يتنفس بتناغم مع خوفك وينتظر انكسارك."
+  "PATHETIC LIE. You aren't alone in that dark—it's breathing in sync with your fear and waiting for you to break.": "كذبة بائسة. أنت لست وحدك في هذا الظلام؛ إنه يتنفس بتناغم مع خوفك وينتظر انكسارك.",
+  "YOU CAME BACK INTO THE DARK": "لقد عدت إلى الظلام من جديد",
+  "WELCOME, STRANGER... ALREADY PLAYING TO LOSE": "أهلاً بك أيها الغريب... أنت تلعب لتخسر منذ البداية",
+  "Tap ENTER if you think you can handle it": "اضغط ENTER إذا كنت تظن أنك قادر على تحمّل الأمر",
+  "Ten questions stand between you and the end of this chapter. Every answer leaves a trace.": "عشرة أسئلة تفصلك عن نهاية هذا الفصل، وكل إجابة تترك أثراً."
+};
+
+const AR_WORDS = {
+  "you're": "أنت",
+  "you": "أنت",
+  "your": "الخاص بك",
+  "yours": "لك",
+  "i'm": "أنا",
+  "im": "أنا",
+  "i've": "لقد",
+  "i'll": "سوف",
+  "i": "أنا",
+  "me": "لي",
+  "my": "الخاص بي",
+  "mine": "لي",
+  "we": "نحن",
+  "they": "هم",
+  "them": "لهم",
+  "their": "الخاص بهم",
+  "it's": "إنه",
+  "its": "له",
+  "it": "هو",
+  "that's": "ذلك",
+  "that": "ذلك",
+  "this": "هذا",
+  "these": "هؤلاء",
+  "those": "أولئك",
+  "don't": "لا",
+  "doesn't": "لا",
+  "didn't": "لم",
+  "can't": "لا أستطيع",
+  "won't": "لن",
+  "not": "ليس",
+  "never": "أبداً",
+  "always": "دائماً",
+  "only": "فقط",
+  "just": "فقط",
+  "even": "حتى",
+  "still": "ما زال",
+  "already": "بالفعل",
+  "more": "أكثر",
+  "less": "أقل",
+  "too": "للغاية",
+  "very": "جداً",
+  "really": "حقاً",
+  "actually": "في الواقع",
+  "probably": "على الأرجح",
+  "maybe": "ربما",
+  "why": "لماذا",
+  "what": "ماذا",
+  "when": "متى",
+  "where": "أين",
+  "who": "من",
+  "how": "كيف",
+  "because": "لأن",
+  "if": "إذا",
+  "but": "لكن",
+  "and": "و",
+  "or": "أو",
+  "with": "مع",
+  "without": "بدون",
+  "about": "عن",
+  "into": "إلى داخل",
+  "from": "من",
+  "for": "من أجل",
+  "in": "في",
+  "on": "على",
+  "at": "عند",
+  "to": "إلى",
+  "of": "من",
+  "is": "هو",
+  "are": "هم",
+  "was": "كان",
+  "were": "كانوا",
+  "be": "يكون",
+  "been": "كان",
+  "have": "لدي",
+  "has": "لديه",
+  "had": "كان لديه",
+  "do": "أفعل",
+  "does": "يفعل",
+  "did": "فعل",
+  "say": "تقول",
+  "says": "يقول",
+  "said": "قال",
+  "tell": "أخبر",
+  "told": "أخبر",
+  "know": "تعرف",
+  "knew": "عرفت",
+  "think": "تظن",
+  "thought": "ظننت",
+  "feel": "تشعر",
+  "felt": "شعرت",
+  "want": "تريد",
+  "wanted": "أردت",
+  "need": "تحتاج",
+  "hide": "تخفي",
+  "hiding": "الاختباء",
+  "lie": "كذبة",
+  "lies": "أكاذيب",
+  "lying": "الكذب",
+  "truth": "الحقيقة",
+  "honest": "صادق",
+  "honesty": "الصدق",
+  "fake": "مزيف",
+  "real": "حقيقي",
+  "dark": "الظلام",
+  "darkness": "الظلمة",
+  "fear": "الخوف",
+  "afraid": "خائف",
+  "alone": "وحيداً",
+  "breath": "النفس",
+  "breathing": "يتنفس",
+  "heart": "القلب",
+  "pulse": "النبض",
+  "tension": "التوتر",
+  "wrath": "الغضب",
+  "anger": "الغضب",
+  "angry": "غاضب",
+  "mad": "غاضب",
+  "hurt": "يؤلم",
+  "pain": "الألم",
+  "nerve": "وتر",
+  "nerves": "الأعصاب",
+  "fragile": "هش",
+  "ego": "الغرور",
+  "mask": "القناع",
+  "secret": "سر",
+  "secrets": "أسرار",
+  "word": "كلمة",
+  "words": "كلمات",
+  "answer": "إجابة",
+  "question": "سؤال",
+  "chapter": "فصل",
+  "scene": "مشهد",
+  "end": "النهاية",
+  "score": "النتيجة",
+  "win": "تفوز",
+  "lose": "تخسر",
+  "lost": "خسرت",
+  "expelled": "مطرود",
+  "trash": "نفاية",
+  "out": "للخارج",
+  "get": "احصل",
+  "got": "حصلت",
+  "make": "اصنع",
+  "made": "صنع",
+  "take": "خذ",
+  "took": "أخذ",
+  "give": "أعطِ",
+  "gave": "أعطى",
+  "see": "ترى",
+  "saw": "رأى",
+  "hear": "تسمع",
+  "heard": "سمع",
+  "watch": "راقب",
+  "watching": "يراقب",
+  "wait": "انتظر",
+  "waiting": "ينتظر",
+  "break": "ينكسر",
+  "broken": "مكسور",
+  "pathetic": "بائس",
+  "cheap": "رخيص",
+  "shot": "ضربة",
+  "knife": "السكين",
+  "blade": "النصل",
+  "blood": "الدم",
+  "voice": "الصوت",
+  "sound": "الصوت",
+  "eye": "العين",
+  "eyes": "العيون",
+  "mind": "العقل",
+  "head": "الرأس",
+  "face": "الوجه",
+  "hand": "اليد",
+  "hands": "الأيدي",
+  "people": "الناس",
+  "person": "شخص",
+  "stranger": "غريب",
+  "someone": "شخص ما",
+  "everyone": "الجميع",
+  "nothing": "لا شيء",
+  "everything": "كل شيء",
+  "something": "شيء ما",
+  "way": "طريقة",
+  "time": "الوقت",
+  "moment": "لحظة",
+  "now": "الآن",
+  "here": "هنا",
+  "there": "هناك",
+  "back": "للخلف",
+  "again": "مجدداً",
+  "before": "قبل",
+  "after": "بعد",
+  "every": "كل",
+  "all": "كل",
+  "any": "أي",
+  "some": "بعض",
+  "no": "لا",
+  "yes": "نعم",
+  "yeah": "نعم"
 };
 
 function cleanStrayDots(str) {
@@ -67,15 +272,27 @@ function cleanStrayDots(str) {
 function translateToArabicSmart(text) {
   const cleaned = cleanStrayDots(text);
   if (!cleaned) return "";
-  if (AR_DICT[cleaned]) return AR_DICT[cleaned];
+
+  const exact = AR_PHRASES[cleaned] || AR_PHRASES[cleaned.toUpperCase()];
+  if (exact) return exact;
 
   let out = cleaned;
-  const entries = Object.entries(AR_DICT).sort((a, b) => b[0].length - a[0].length);
-  for (const [en, ar] of entries) {
-    if (out.includes(en)) {
-      out = out.split(en).join(ar);
-    }
+  const phraseEntries = Object.entries(AR_PHRASES).sort((a, b) => b[0].length - a[0].length);
+  for (const [en, ar] of phraseEntries) {
+    const escaped = en.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const regex = new RegExp(escaped, "gi");
+    out = out.replace(regex, ar);
   }
+
+  // ترجمة الكلمات الإنجليزية المتبقية
+  out = out.replace(/[A-Za-z']+/g, (token) => {
+    const lower = token.toLowerCase();
+    if (AR_WORDS[lower]) return AR_WORDS[lower];
+    const trimmed = lower.replace(/^'+|'+$/g, "");
+    if (AR_WORDS[trimmed]) return AR_WORDS[trimmed];
+    return token;
+  });
+
   return cleanStrayDots(out);
 }
 
@@ -127,6 +344,30 @@ function applyLangDirection() {
   const langBtn = document.getElementById("langToggleBtn");
   if (langBtn) {
     langBtn.textContent = isAr ? "ENGLISH" : "العربية";
+  }
+
+  const enterSub = document.querySelector(".enter-sub");
+  const enterHint = document.querySelector(".enter-hint");
+  const leadEl = document.querySelector("#view-start .lead");
+  const beginSpan = document.querySelector("#beginChapterBtn span:last-child");
+
+  if (enterSub) {
+    enterSub.textContent = isAr
+      ? translateToArabicSmart("WELCOME, STRANGER... ALREADY PLAYING TO LOSE")
+      : "WELCOME, STRANGER... ALREADY PLAYING TO LOSE";
+  }
+  if (enterHint) {
+    enterHint.textContent = isAr
+      ? translateToArabicSmart("Tap ENTER if you think you can handle it")
+      : "Tap ENTER if you think you can handle it";
+  }
+  if (leadEl) {
+    leadEl.textContent = isAr
+      ? translateToArabicSmart("Ten questions stand between you and the end of this chapter. Every answer leaves a trace.")
+      : "Ten questions stand between you and the end of this chapter. Every answer leaves a trace.";
+  }
+  if (beginSpan) {
+    beginSpan.textContent = isAr ? "ابدأ الفصل" : "Begin Chapter";
   }
 }
 
@@ -324,10 +565,6 @@ function renderScene() {
       });
       choicesList.appendChild(btn);
     });
-  }
-
-  if (typeof Translate !== "undefined") {
-    safeCall(Translate, "applyScene", ch, GameState.lang);
   }
 
   renderHUD();
