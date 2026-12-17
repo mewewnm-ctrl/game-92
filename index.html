@@ -4,6 +4,38 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>92 // Interactive Chapter</title>
+  <style>
+    html, body {
+      background: #000000 !important;
+      color: #f4f4f6 !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      overflow-x: hidden !important;
+    }
+    .view {
+      display: none !important;
+    }
+    .view.active {
+      display: block !important;
+    }
+    .avatar-frame {
+      position: relative !important;
+      width: 96px !important;
+      height: 96px !important;
+      border-radius: 50% !important;
+      overflow: hidden !important;
+      margin: 0 auto !important;
+    }
+    .avatar-frame img {
+      width: 100% !important;
+      height: 100% !important;
+      object-fit: cover !important;
+      display: block !important;
+    }
+    .studio-drawer:not(.open) {
+      transform: translateX(100%) !important;
+    }
+  </style>
   <link rel="stylesheet" href="css/style.css" />
 </head>
 <body>
