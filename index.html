@@ -4,42 +4,6 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>92 // Interactive Chapter</title>
-  <style>
-    html, body {
-      background: #000000 !important;
-      color: #f4f4f6 !important;
-      margin: 0 !important;
-      padding: 0 !important;
-      overflow-x: hidden !important;
-    }
-    .view {
-      display: none !important;
-    }
-    .view.active {
-      display: block !important;
-    }
-    .avatar-frame {
-      position: relative !important;
-      width: 96px !important;
-      height: 96px !important;
-      border-radius: 50% !important;
-      overflow: hidden !important;
-      margin: 0 auto !important;
-      background: #18181b !important;
-    }
-    .avatar-frame img {
-      position: absolute !important;
-      inset: 0 !important;
-      width: 100% !important;
-      height: 100% !important;
-      object-fit: cover !important;
-      object-position: center 20% !important;
-      display: block !important;
-    }
-    .studio-drawer:not(.open) {
-      transform: translateX(100%) !important;
-    }
-  </style>
   <link rel="stylesheet" href="css/style.css" />
 </head>
 <body>
@@ -65,7 +29,7 @@
       <!-- ENTER VIEW -->
       <section id="view-enter" class="view active">
         <div class="enter-wrap">
-          <div class="enter-sub">WELCOME, STRANGER... ALREADY PLAYING TO LOSE?</div>
+          <div class="enter-sub">WELCOME, STRANGER... ALREADY PLAYING TO LOSE</div>
           <button
             id="enterBtn"
             class="enter-btn"
@@ -86,7 +50,7 @@
                 id="startAvatarImg"
                 src="assets/expressions/intense.jpg"
                 alt="92"
-                onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='assets:avatar.JPG';}else if(this.dataset.fb==='1'){this.dataset.fb='2';this.src='assets/avatar.JPG';}"
+                onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='assets/avatar.JPG';}"
               />
             </div>
             <div class="char-name">92</div>
@@ -128,7 +92,7 @@
                 id="storyAvatarImg"
                 src="assets/expressions/intense.jpg"
                 alt="92"
-                onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='assets:avatar.JPG';}else if(this.dataset.fb==='1'){this.dataset.fb='2';this.src='assets/avatar.JPG';}"
+                onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='assets/avatar.JPG';}"
               />
             </div>
             <div class="char-name">92</div>
@@ -171,7 +135,7 @@
                 id="endAvatarImg"
                 src="assets/expressions/intense.jpg"
                 alt="92"
-                onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='assets:avatar.JPG';}else if(this.dataset.fb==='1'){this.dataset.fb='2';this.src='assets/avatar.JPG';}"
+                onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='assets/avatar.JPG';}"
               />
             </div>
             <div class="char-name">92</div>
