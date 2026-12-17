@@ -1,61 +1,74 @@
 const ExpressionEngine = (() => {
-  const EXPRESSIONS = [
-    "neutral",
-    "annoyed",
-    "skeptical",
-    "smirk",
-    "angry",
-    "intense",
-    "silent",
-    "disappointed"
+  const EXPRESSIONS = ["intense", "smirk"];
+
+  const INTENSE_CANDIDATES = [
+    "assets/expressions/intense.jpg",
+    "assets/expressions/intense.JPG",
+    "assets/expressions/intense.jpeg",
+    "assets/expressions/intense.png",
+    "intense.jpg",
+    "intense.JPG"
   ];
 
-  const EXPRESSION_CANDIDATES = {
-    neutral: ["assets:avatar.JPG", "assets/avatar.JPG", "assets/expressions/intense.jpg"],
-    silent: ["assets:avatar.JPG", "assets/avatar.JPG", "assets/expressions/intense.jpg"],
-    angry: ["assets/expressions/intense.jpg", "assets:avatar.JPG", "assets/avatar.JPG"],
-    intense: ["assets/expressions/intense.jpg", "assets:avatar.JPG", "assets/avatar.JPG"],
-    smirk: ["assets/expressions/smirk.jpg", "assets:avatar.JPG", "assets/avatar.JPG"],
-    skeptical: ["assets/expressions/smirk.jpg", "assets/expressions/intense.jpg", "assets:avatar.JPG"],
-    annoyed: ["assets/expressions/intense.jpg", "assets/expressions/smirk.jpg", "assets:avatar.JPG"],
-    disappointed: ["assets/expressions/smirk.jpg", "assets/expressions/intense.jpg", "assets:avatar.JPG"]
-  };
+  const SMIRK_CANDIDATES = [
+    "assets/expressions/smirk.jpg",
+    "assets/expressions/smirk.JPG",
+    "assets/expressions/smirk.jpeg",
+    "assets/expressions/smirk.png",
+    "smirk.jpg",
+    "smirk.JPG"
+  ];
 
-  let currentExpression = "neutral";
+  const FALLBACK_CANDIDATES = [
+    "assets/avatar.JPG",
+    "assets/avatar.jpg",
+    "avatar.JPG",
+    "avatar.jpg"
+  ];
+
+  const verifiedUrlCache = new Map();
+  let currentExpression = "intense";
   let pendingTimer = null;
   let settleTimer = null;
   let pulseTimer = null;
   let transitionSeq = 0;
-  let consecutiveDenialAfterContradiction = 0;
-  let hadContradictionInSession = false;
-  let lastAdmittedArchetype = null;
 
-  function getMotionMode(expr) {
-    if (expr === "smirk") return "smirk";
-    if (expr === "skeptical" || expr === "annoyed" || expr === "disappointed") return "skeptical";
-    if (expr === "intense" || expr === "angry") return "intense";
-    return "calm";
+  function probeSingle(url) {
+    if (verifiedUrlCache.has(url)) {
+      return Promise.resolve(verifiedUrlCache.get(url) ? url : null);
+    }
+    return new Promise((resolve) => {
+      const img = new Image();
+      img.onload = () => {
+        verifiedUrlCache.set(url, true);
+        resolve(url);
+      };
+      img.onerror = () => {
+        verifiedUrlCache.set(url, false);
+        resolve(null);
+      };
+      img.src = url;
+    });
   }
 
-  function resolveExpressionImage(expr, callback) {
-    const key = EXPRESSIONS.includes(expr) ? expr : "neutral";
-    const list = EXPRESSION_CANDIDATES[key] || EXPRESSION_CANDIDATES.neutral;
-    const storyImg = document.getElementById("storyAvatarImg");
-    const fallbackSrc = (storyImg && storyImg.getAttribute("src")) || "assets:avatar.JPG";
-
-    function tryAt(index) {
-      if (index >= list.length) {
-        callback(fallbackSrc);
-        return;
-      }
-      const candidate = list[index];
-      const probe = new Image();
-      probe.onload = () => callback(candidate);
-      probe.onerror = () => tryAt(index + 1);
-      probe.src = candidate;
+  async function findFirstWorkingUrl(candidates) {
+    for (const url of candidates) {
+      const ok = await probeSingle(url);
+      if (ok) return ok;
     }
+    return null;
+  }
 
-    tryAt(0);
+  async function resolveUrlForExpression(expr) {
+    const useSmirk = expr === "smirk";
+    const primaryList = useSmirk ? SMIRK_CANDIDATES : INTENSE_CANDIDATES;
+    const secondaryList = useSmirk ? INTENSE_CANDIDATES : SMIRK_CANDIDATES;
+
+    return (
+      (await findFirstWorkingUrl(primaryList)) ||
+      (await findFirstWorkingUrl(secondaryList)) ||
+      (await findFirstWorkingUrl(FALLBACK_CANDIDATES))
+    );
   }
 
   function ensureFrameLayers(frame) {
@@ -66,10 +79,7 @@ const ExpressionEngine = (() => {
     if (!baseImg) return null;
 
     baseImg.classList.add("expr-layer", "expr-base-img");
-    if (!baseImg.dataset.exprInitialized) {
-      baseImg.dataset.exprInitialized = "1";
-      baseImg.style.opacity = "1";
-    }
+    baseImg.removeAttribute("onerror");
 
     let overlayImg = frame.querySelector("img.expr-overlay-img");
     if (!overlayImg) {
@@ -78,9 +88,7 @@ const ExpressionEngine = (() => {
       overlayImg.alt = baseImg.alt || "92";
       overlayImg.setAttribute("aria-hidden", "true");
       overlayImg.style.opacity = "0";
-      if (baseImg.onerror) {
-        overlayImg.onerror = baseImg.onerror;
-      }
+      overlayImg.style.pointerEvents = "none";
       frame.appendChild(overlayImg);
     }
 
@@ -109,171 +117,54 @@ const ExpressionEngine = (() => {
     }, 480);
   }
 
-  function applyVisualExpression(expr) {
-    const targetExpr = EXPRESSIONS.includes(expr) ? expr : "neutral";
+  async function applyVisualExpression(expr) {
+    const targetExpr = EXPRESSIONS.includes(expr) ? expr : "intense";
     currentExpression = targetExpr;
     const seq = ++transitionSeq;
-    const motionMode = getMotionMode(targetExpr);
 
     const frames = Array.from(document.querySelectorAll(".avatar-frame"));
     if (!frames.length) return;
 
-    resolveExpressionImage(targetExpr, (resolvedSrc) => {
-      if (seq !== transitionSeq) return;
+    frames.forEach((frame) => {
+      frame.setAttribute("data-live-motion", targetExpr);
+      frame.setAttribute("data-expression", targetExpr);
+    });
 
-      frames.forEach((frame) => {
-        const layers = ensureFrameLayers(frame);
-        if (!layers) return;
-        const { baseImg, overlayImg } = layers;
+    const workingUrl = await resolveUrlForExpression(targetExpr);
+    if (seq !== transitionSeq || !workingUrl) return;
 
-        frame.setAttribute("data-live-motion", motionMode);
-        frame.setAttribute("data-expression", targetExpr);
+    frames.forEach((frame) => {
+      const layers = ensureFrameLayers(frame);
+      if (!layers) return;
+      const { baseImg, overlayImg } = layers;
 
-        if (baseImg.getAttribute("src") === resolvedSrc && parseFloat(overlayImg.style.opacity || "0") === 0) {
-          baseImg.dataset.expression = targetExpr;
-          return;
-        }
+      if (baseImg.getAttribute("src") === workingUrl && parseFloat(overlayImg.style.opacity || "0") === 0) {
+        baseImg.dataset.expression = targetExpr;
+        return;
+      }
 
-        overlayImg.src = resolvedSrc;
-        overlayImg.dataset.expression = targetExpr;
-        overlayImg.style.transition = "none";
-        overlayImg.style.opacity = "0";
+      overlayImg.src = workingUrl;
+      overlayImg.dataset.expression = targetExpr;
+      overlayImg.style.transition = "none";
+      overlayImg.style.opacity = "0";
 
-        requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        if (seq !== transitionSeq) return;
+        overlayImg.style.transition = "opacity 240ms ease";
+        overlayImg.style.opacity = "1";
+
+        window.setTimeout(() => {
           if (seq !== transitionSeq) return;
-          overlayImg.style.transition = "opacity 420ms ease";
-          overlayImg.style.opacity = "1";
+          baseImg.style.transition = "none";
+          baseImg.src = workingUrl;
+          baseImg.dataset.expression = targetExpr;
+          baseImg.style.opacity = "1";
 
-          window.setTimeout(() => {
-            if (seq !== transitionSeq) return;
-            baseImg.style.transition = "none";
-            baseImg.src = resolvedSrc;
-            baseImg.dataset.expression = targetExpr;
-            baseImg.style.opacity = "1";
-
-            overlayImg.style.transition = "none";
-            overlayImg.style.opacity = "0";
-          }, 450);
-        });
+          overlayImg.style.transition = "none";
+          overlayImg.style.opacity = "0";
+        }, 250);
       });
     });
-  }
-
-  function triggerAtmosphereCue(expr) {
-    try {
-      if (expr === "intense") {
-        if (typeof AudioSystem !== "undefined" && AudioSystem && typeof AudioSystem.playCue === "function") {
-          if (Math.random() < 0.35) {
-            AudioSystem.playCue("wrath");
-          }
-        }
-      }
-    } catch (_) {}
-  }
-
-  function decideExpression(payload) {
-    const isCorrect = Boolean(payload && payload.isCorrect);
-    const idx = Number(payload && payload.idx);
-    let sig = null;
-
-    try {
-      if (typeof MirrorSystem !== "undefined" && MirrorSystem && typeof MirrorSystem.getSignals === "function") {
-        sig = MirrorSystem.getSignals();
-      }
-    } catch (_) {}
-
-    const prevItem = sig && sig.previous ? sig.previous : null;
-    const currItem = sig && sig.current ? sig.current : null;
-    const evasionCount = sig ? Number(sig.evasionCount || 0) : 0;
-    const manipulationCount = sig ? Number(sig.manipulationCount || 0) : 0;
-
-    const hasContradiction = Boolean(
-      prevItem &&
-      currItem &&
-      prevItem.archetype !== currItem.archetype &&
-      !(prevItem.isCorrect && !currItem.isCorrect && idx === 2)
-    );
-
-    if (hasContradiction) {
-      hadContradictionInSession = true;
-    }
-
-    if (isCorrect) {
-      consecutiveDenialAfterContradiction = 0;
-
-      if (prevItem && !prevItem.isCorrect && lastAdmittedArchetype !== currItem?.archetype) {
-        lastAdmittedArchetype = currItem ? currItem.archetype : "admit";
-        return {
-          expr: "neutral",
-          delayMs: 650,
-          followUpExpr: null,
-          followUpDelayMs: 0
-        };
-      }
-
-      lastAdmittedArchetype = currItem ? currItem.archetype : "admit";
-      return {
-        expr: "silent",
-        delayMs: 550,
-        followUpExpr: "neutral",
-        followUpDelayMs: 2400
-      };
-    }
-
-    if (hadContradictionInSession) {
-      consecutiveDenialAfterContradiction += 1;
-      if (consecutiveDenialAfterContradiction >= 2) {
-        return {
-          expr: "annoyed",
-          delayMs: 450,
-          followUpExpr: "intense",
-          followUpDelayMs: 1200
-        };
-      }
-    }
-
-    if (hasContradiction) {
-      return {
-        expr: "smirk",
-        delayMs: 400,
-        followUpExpr: "angry",
-        followUpDelayMs: 950
-      };
-    }
-
-    if (evasionCount >= 3 || manipulationCount >= 4) {
-      return {
-        expr: "skeptical",
-        delayMs: 500,
-        followUpExpr: "disappointed",
-        followUpDelayMs: 1600
-      };
-    }
-
-    if (idx === 1) {
-      return {
-        expr: "annoyed",
-        delayMs: 450,
-        followUpExpr: "smirk",
-        followUpDelayMs: 1300
-      };
-    }
-
-    if (idx === 0 || idx === 3) {
-      return {
-        expr: "annoyed",
-        delayMs: 400,
-        followUpExpr: "smirk",
-        followUpDelayMs: 1100
-      };
-    }
-
-    return {
-      expr: "neutral",
-      delayMs: 500,
-      followUpExpr: null,
-      followUpDelayMs: 0
-    };
   }
 
   function clearScheduledTimers() {
@@ -291,37 +182,26 @@ const ExpressionEngine = (() => {
     clearScheduledTimers();
     pulseAnswerReaction();
 
-    const plan = decideExpression(payload);
+    const isCorrect = Boolean(payload && payload.isCorrect);
+    const firstExpr = isCorrect ? "smirk" : "intense";
+    const secondExpr = isCorrect ? "intense" : "smirk";
 
     pendingTimer = window.setTimeout(() => {
-      applyVisualExpression(plan.expr);
-      triggerAtmosphereCue(plan.expr);
-
-      if (plan.followUpExpr && plan.followUpDelayMs > 0) {
-        settleTimer = window.setTimeout(() => {
-          applyVisualExpression(plan.followUpExpr);
-          triggerAtmosphereCue(plan.followUpExpr);
-        }, plan.followUpDelayMs);
-      }
-    }, Math.max(120, Number(plan.delayMs) || 400));
+      applyVisualExpression(firstExpr);
+      settleTimer = window.setTimeout(() => {
+        applyVisualExpression(secondExpr);
+      }, 950);
+    }, 120);
   }
 
   function onSceneEnter() {
     applyVisualExpression(currentExpression);
-    if (currentExpression === "intense" || currentExpression === "angry") {
-      settleTimer = window.setTimeout(() => {
-        applyVisualExpression("smirk");
-      }, 1500);
-    }
   }
 
   function onEndScreen(score = 0, total = 10) {
     clearScheduledTimers();
     const ratio = total > 0 ? score / total : 0;
-    const finalExpr = ratio >= 0.6 ? "silent" : ratio >= 0.3 ? "smirk" : "intense";
-    pendingTimer = window.setTimeout(() => {
-      applyVisualExpression(finalExpr);
-    }, 500);
+    applyVisualExpression(ratio >= 0.5 ? "smirk" : "intense");
   }
 
   function reset() {
@@ -330,10 +210,7 @@ const ExpressionEngine = (() => {
       window.clearTimeout(pulseTimer);
       pulseTimer = null;
     }
-    consecutiveDenialAfterContradiction = 0;
-    hadContradictionInSession = false;
-    lastAdmittedArchetype = null;
-    applyVisualExpression("neutral");
+    applyVisualExpression("intense");
   }
 
   function getCurrentExpression() {
